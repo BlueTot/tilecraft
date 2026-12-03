@@ -1,10 +1,10 @@
 from abc import ABC, abstractmethod
-from dataclasses import dataclass
+from dataclasses import FrozenInstanceError, dataclass
 from typing import Callable
 
 import pytest
 
-from tilecraft.advancements import AdvancementsManager
+from tilecraft.advancements import AdvancementsManager, MusicPlayerAdvancement
 from tilecraft.inventory import Armour, Inventory
 from tilecraft.items import Enchantment, Item
 
@@ -222,6 +222,10 @@ class GodGearAdvancement(Advancement):
         return [ callback ]
 
 
+def contains(advancements_list: list[Advancement], advancement: Advancement):
+    return advancement.name in [adv.name for adv in advancements_list]
+
+
 ##################################
 #             TESTS              #
 ##################################
@@ -261,11 +265,36 @@ def test_advancements_trigger_correctly_only_on_first_try(constructor: Callable[
         completion_method()
 
         newly_unlocked = advancements_manager.update(context.inventory, context.armour, context.dimension)
-        assert advancement.name in advancements_manager.completed_advancements
-        assert advancement.name in newly_unlocked
+        assert contains(advancements_manager.completed_advancements, advancement)
+        assert contains(newly_unlocked, advancement)
 
         newly_unlocked = advancements_manager.update(context.inventory, context.armour, context.dimension)
-        assert advancement.name in advancements_manager.completed_advancements
+        assert contains(advancements_manager.completed_advancements, advancement)
         assert len(newly_unlocked) == 0
 
         index += 1
+
+
+def test_music_player_triggers_only_on_first_try():
+    """ Tests that music player can only be triggered on the first try """
+    advancements_manager = AdvancementsManager()
+
+    result = advancements_manager.check_music_player()
+    assert result
+    assert MusicPlayerAdvancement() in advancements_manager.completed_advancements
+
+    result = advancements_manager.check_music_player()
+    assert not result
+    assert MusicPlayerAdvancement() in advancements_manager.completed_advancements
+
+
+@pytest.mark.parametrize("constructor", [*AdvancementsManager.ADVANCEMENTS, MusicPlayerAdvancement])
+def test_advancements_cannot_be_mutated(constructor):
+    """ All production advancements reject changes and additional attributes. """
+    advancement = constructor()
+
+    with pytest.raises(FrozenInstanceError):
+        setattr(advancement, "name", "Changed name")
+
+    with pytest.raises(FrozenInstanceError):
+        setattr(advancement, "completed", True)

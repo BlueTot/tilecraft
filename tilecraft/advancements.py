@@ -1,10 +1,12 @@
 from abc import ABC, abstractmethod
 from typing import Callable
+from dataclasses import dataclass
 
 from tilecraft.inventory import Inventory, Armour
 from tilecraft.items import Enchantment
 
 
+@dataclass(frozen=True)
 class Advancement(ABC):
     """ Base class for all advancements """
 
@@ -20,6 +22,7 @@ class Advancement(ABC):
         return False
 
 
+@dataclass(frozen=True)
 class StoneAgeAdvancement(Advancement):
     """ Stone Age advancement """
 
@@ -30,6 +33,7 @@ class StoneAgeAdvancement(Advancement):
         return any(item.name == "Cobblestone" for item in inventory.items if item is not None)
 
 
+@dataclass(frozen=True)
 class GettingAnUpgradeAdvancement(Advancement):
     """ Getting an Upgrade advancement """
 
@@ -41,6 +45,7 @@ class GettingAnUpgradeAdvancement(Advancement):
         return any(item.name == "Stone Pickaxe" for item in inventory.items if item is not None)
 
 
+@dataclass(frozen=True)
 class IntoTheDepthsAdvancement(Advancement):
     """ Into the Depths advancement """
 
@@ -52,6 +57,7 @@ class IntoTheDepthsAdvancement(Advancement):
         return dimension == "Underground"
 
 
+@dataclass(frozen=True)
 class AcquireHardwareAdvancement(Advancement):
     """ Acquire Hardware advancement """
 
@@ -63,6 +69,7 @@ class AcquireHardwareAdvancement(Advancement):
         return any(item.name == "Iron Ingot" for item in inventory.items if item is not None)
 
 
+@dataclass(frozen=True)
 class IsntItIronPickAdvancement(Advancement):
     """ Isn't it Iron Pick advancement """
 
@@ -74,6 +81,7 @@ class IsntItIronPickAdvancement(Advancement):
         return any(item.name == "Iron Pickaxe" for item in inventory.items if item is not None)
 
 
+@dataclass(frozen=True)
 class SuitUpAdvancement(Advancement):
     """ Suit Up advancement """
 
@@ -89,6 +97,7 @@ class SuitUpAdvancement(Advancement):
         )
 
 
+@dataclass(frozen=True)
 class DiamondsAdvancement(Advancement):
     """ Diamonds! advancement """
 
@@ -100,6 +109,7 @@ class DiamondsAdvancement(Advancement):
         return any(item.name == "Diamond" for item in inventory.items if item is not None)
 
 
+@dataclass(frozen=True)
 class CoverMeWithDiamondsAdvancement(Advancement):
     """ Cover Me with Diamonds advancement """
 
@@ -115,6 +125,7 @@ class CoverMeWithDiamondsAdvancement(Advancement):
         )
 
 
+@dataclass(frozen=True)
 class IceBucketChallengeAdvancement(Advancement):
     """ Ice Bucket Challenge advancement """
 
@@ -126,6 +137,7 @@ class IceBucketChallengeAdvancement(Advancement):
         return any(item.name == "Obsidian" for item in inventory.items if item is not None)
 
 
+@dataclass(frozen=True)
 class WeNeedToGoDeeperAdvancement(Advancement):
     """ We Need to Go Deeper advancement """
 
@@ -137,6 +149,7 @@ class WeNeedToGoDeeperAdvancement(Advancement):
         return dimension == "Nether"
 
 
+@dataclass(frozen=True)
 class EnchanterAdvancement(Advancement):
     """ Enchanter advancement """
 
@@ -152,6 +165,7 @@ class EnchanterAdvancement(Advancement):
         )
 
 
+@dataclass(frozen=True)
 class GodGearAdvancement(Advancement):
     """ God Gear Advancement """
 
@@ -182,6 +196,18 @@ class GodGearAdvancement(Advancement):
         return max_t1 and max_t2 and max_t3
 
 
+@dataclass(frozen=True)
+class MusicPlayerAdvancement(Advancement):
+    """ Music Player Advancement """
+
+    @property
+    def name(self) -> str:
+        return "Music Player"
+
+    def can_unlock(self, inventory: Inventory, armour: Armour, dimension: str) -> bool:
+        return False
+
+
 class AdvancementsManager:
     """
         Manages all advancement statuses and updates them
@@ -203,25 +229,27 @@ class AdvancementsManager:
     ]
 
     def __init__(self) -> None:
-        self.__advancements: list[str] = []
+        self.__available = tuple(
+            constructor() for constructor in self.ADVANCEMENTS
+        )
+        self.__advancements: list[Advancement] = []
 
 
     @property
-    def completed_advancements(self) -> tuple[str, ...]:
+    def completed_advancements(self) -> tuple[Advancement, ...]:
         """ Return an immutable list of completed advancements """
         return tuple(self.__advancements)
 
 
-    def update(self, inventory: Inventory, armour: Armour, dimension: str) -> list[str]:
+    def update(self, inventory: Inventory, armour: Armour, dimension: str) -> list[Advancement]:
         """ Update the advancements list, returning the list of newly unlocked advancements """
 
         newly_unlocked = []
 
-        for constructor in self.ADVANCEMENTS:
-            adv = constructor()
-            if adv.name not in self.__advancements and adv.can_unlock(inventory, armour, dimension):
-                self.__advancements.append(adv.name)
-                newly_unlocked.append(adv.name)
+        for adv in self.__available:
+            if adv not in self.__advancements and adv.can_unlock(inventory, armour, dimension):
+                self.__advancements.append(adv)
+                newly_unlocked.append(adv)
 
         return newly_unlocked
 
@@ -230,7 +258,8 @@ class AdvancementsManager:
         """
             Update the music player advancement's status, returning True if freshly unlocked
         """
-        if "Music Player" not in self.__advancements:  # Music Player: Play Pigstep
-            self.__advancements.append("Music Player")
+        has_unlocked = any(isinstance(adv, MusicPlayerAdvancement) for adv in self.__advancements)
+        if not has_unlocked:
+            self.__advancements.append(MusicPlayerAdvancement())
             return True
         return False

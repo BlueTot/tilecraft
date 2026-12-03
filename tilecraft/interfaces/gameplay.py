@@ -1,6 +1,7 @@
 import pygame
 
 from tilecraft import ASSETS_DIR
+from tilecraft.advancements import GodGearAdvancement
 from tilecraft.constants import SCREEN_WIDTH, Context
 from tilecraft.interfaces.interface import Interface, GameRunningScreen, ScreenID
 from tilecraft.game_state import GameState
@@ -53,7 +54,7 @@ class GameScreen(GameRunningScreen):
                     else:
                         self.game_state.screen.print("Advancements: ")
                         for advancement in self.game_state.player.advancements_manager.completed_advancements:
-                            self.game_state.screen.print(f"- {advancement}")
+                            self.game_state.screen.print(f"- {advancement.name}")
 
                 if event.key == pygame.K_t: # input and chat key
                     self.game_state.screen.start_typing('')
@@ -193,8 +194,8 @@ class GameScreen(GameRunningScreen):
             self.game_state.player.inventory, self.game_state.player.armour, self.game_state.player.dimension
         )
         for advancement in newly_unlocked_advancements:
-            self.game_state.screen.print(f"Advancement unlocked: {advancement}")
-            if advancement == "God Gear":
+            self.game_state.screen.print(f"Advancement unlocked: {advancement.name}")
+            if isinstance(advancement, GodGearAdvancement):
                 self.game_state.timer.running = False
         
         self.game_state.screen.render(world_map) #Render Text self.game_state.screen
