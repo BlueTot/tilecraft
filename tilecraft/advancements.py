@@ -207,9 +207,9 @@ class AdvancementsManager:
 
 
     @property
-    def completed_advancements(self) -> list[str]:
-        """ Return the list of completed advancements """
-        return self.__advancements
+    def completed_advancements(self) -> tuple[str, ...]:
+        """ Return an immutable list of completed advancements """
+        return tuple(self.__advancements)
 
 
     def update(self, inventory: Inventory, armour: Armour, dimension: str) -> list[str]:
