@@ -241,8 +241,11 @@ class GodGearAdvancement(Advancement):
     EnchanterAdvancement,
     GodGearAdvancement
 ])
-def test_advancements_trigger_correctly(constructor: Callable[[GameContext], Advancement]):
-    """ Asserts that all advancements trigger when their precondition is met """
+def test_advancements_trigger_correctly_only_on_first_try(constructor: Callable[[GameContext], Advancement]):
+    """
+        Asserts that all advancements trigger when their precondition is met 
+        and do not trigger on the second try
+    """
 
     index = 0
     length = 1
@@ -260,4 +263,9 @@ def test_advancements_trigger_correctly(constructor: Callable[[GameContext], Adv
         newly_unlocked = advancements_manager.update(context.inventory, context.armour, context.dimension)
         assert advancement.name in advancements_manager.completed_advancements
         assert advancement.name in newly_unlocked
+
+        newly_unlocked = advancements_manager.update(context.inventory, context.armour, context.dimension)
+        assert advancement.name in advancements_manager.completed_advancements
+        assert len(newly_unlocked) == 0
+
         index += 1
