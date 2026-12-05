@@ -4,6 +4,7 @@ from tilecraft import ASSETS_DIR
 from tilecraft.constants import SCREEN_WIDTH, Context
 from tilecraft.game_state import GameState
 from tilecraft.interfaces.interface import GameRunningScreen, ScreenID
+from tilecraft.ui.ui_state import UIState
 from tilecraft.ui.widget import Widget
 from tilecraft.ui.game import (
     ArmourWidget,
@@ -23,8 +24,8 @@ class InventoryScreen(GameRunningScreen):
         Screen containing the inventory, armour, and small crafting grid widgets
     """
 
-    def __init__(self, display: pygame.Surface, context: Context, game_state: GameState):
-        super().__init__(display, context, game_state)
+    def __init__(self, display: pygame.Surface, context: Context, game_state: GameState, ui_state: UIState):
+        super().__init__(display, context, game_state, ui_state)
 
         self.__widgets: list[Widget] = [
             InventoryWidget(
@@ -83,8 +84,8 @@ class CraftingScreen(GameRunningScreen):
         Screen showing the 3x3 crafting grid and the inventory
     """
 
-    def __init__(self, display: pygame.Surface, context: Context, game_state: GameState):
-        super().__init__(display, context, game_state)
+    def __init__(self, display: pygame.Surface, context: Context, game_state: GameState, ui_state: UIState):
+        super().__init__(display, context, game_state, ui_state)
         self.__widgets: list[Widget] = [
             InventoryWidget(
                 0, 390, 
@@ -142,8 +143,8 @@ class SmeltingScreen(GameRunningScreen):
         Screen showing the furance interface and the inventory
     """
 
-    def __init__(self, display: pygame.Surface, context: Context, game_state: GameState):
-        super().__init__(display, context, game_state)
+    def __init__(self, display: pygame.Surface, context: Context, game_state: GameState, ui_state: UIState):
+        super().__init__(display, context, game_state, ui_state)
         self.__widgets: list[Widget] = [
             InventoryWidget(
                 0, 390, 
@@ -195,8 +196,8 @@ class EnchantingScreen(GameRunningScreen):
         Screen showing the enchanting table interface and the inventory
     """
 
-    def __init__(self, display: pygame.Surface, context: Context, game_state: GameState):
-        super().__init__(display, context, game_state)
+    def __init__(self, display: pygame.Surface, context: Context, game_state: GameState, ui_state: UIState):
+        super().__init__(display, context, game_state, ui_state)
         self.__widgets: list[Widget] = [
             InventoryWidget(
                 0, 390, 
@@ -244,8 +245,8 @@ class CompressingScreen(GameRunningScreen):
         Screen showing the compressor interface and the inventory
     """
 
-    def __init__(self, display: pygame.Surface, context: Context, game_state: GameState):
-        super().__init__(display, context, game_state)
+    def __init__(self, display: pygame.Surface, context: Context, game_state: GameState, ui_state):
+        super().__init__(display, context, game_state, ui_state)
         self.__widgets: list[Widget] = [
             InventoryWidget(
                 0, 390, 
@@ -297,8 +298,8 @@ class GrindstoneScreen(GameRunningScreen):
         Screen showing the grindstone interface and the inventory
     """
 
-    def __init__(self, display: pygame.Surface, context: Context, game_state: GameState):
-        super().__init__(display, context, game_state)
+    def __init__(self, display: pygame.Surface, context: Context, game_state: GameState, ui_state):
+        super().__init__(display, context, game_state, ui_state)
         self.__widgets: list[Widget] = [
             InventoryWidget(
                 0, 390, 

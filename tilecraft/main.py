@@ -3,6 +3,8 @@ import random
 import pygame
 
 from tilecraft import ASSETS_DIR, VERSION
+from .ui.factory import create_console
+from .ui.ui_state import UIState
 from .constants import create_context
 from .game_state import GameState
 from .interfaces import Interface, ScreenID, create_screen
@@ -26,21 +28,22 @@ def main() -> None:
     frame_count = 0
 
     game_state = GameState(
-        screen=None, 
-        player=None, 
-        world=None, 
-        timer=None, 
-        rng=None, 
-        seed=None, 
-        background=(255, 255, 255), 
+        player=None,
+        world=None,
+        timer=None,
+        rng=None,
+        seed=None,
+        background=(255, 255, 255),
         load=None,
         start_ticks=0,
         play_time_seconds=0.0,
         debug_mode=False,
     )
 
+    ui_state = UIState(create_console(game_state))
+
     # start at the title screen
-    current_screen: Interface = create_screen(ScreenID.TITLE, display, context, game_state)
+    current_screen: Interface = create_screen(ScreenID.TITLE, display, context, game_state, ui_state)
 
     running = True
 
@@ -65,16 +68,12 @@ def main() -> None:
                 current_screen.next_screen_id,
                 current_screen.display,
                 current_screen.context,
-                current_screen.game_state
+                current_screen.game_state,
+                current_screen.ui_state
             )
 
         # update screen
         current_screen.update(fps)
-
-        # deliver pending notifications
-        if game_state.screen is not None:
-            for message in game_state.notifications.drain():
-                game_state.screen.print(message)
 
         # render screen
         current_screen.render(world, fps, frame_count)

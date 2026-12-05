@@ -3,8 +3,9 @@ from typing import Optional
 from abc import abstractmethod, ABC
 import pygame
 
-from tilecraft.constants import Context 
+from tilecraft.constants import Context
 from tilecraft.game_state import GameState
+from tilecraft.ui.ui_state import UIState
 
 
 class ScreenID(Enum):
@@ -33,10 +34,11 @@ class Interface(ABC):
         Interface is a screen to be rendered onto the pygame display
     """
 
-    def __init__(self, display: pygame.Surface, context: Context, game_state: GameState) -> None:
+    def __init__(self, display: pygame.Surface, context: Context, game_state: GameState, ui_state: UIState) -> None:
         self.display = display
         self.context = context
         self.game_state: GameState = game_state
+        self.ui_state: UIState = ui_state
 
         # None means that no transition has been requested
         self.next_screen_id: Optional[ScreenID] = None
