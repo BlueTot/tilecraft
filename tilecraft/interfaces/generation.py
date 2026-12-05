@@ -45,6 +45,7 @@ class OverworldGeneratingScreen(Interface):
         self.game_state.player = Player(self.context, self.game_state.rng, self.game_state.world)
 
         # reset the game console
+        self.game_state.notifications.drain()
         self.ui_state.console = create_console(self.game_state)
 
         # set start ticks from when world finished generating

@@ -21,7 +21,7 @@ class Commands:
 
     def handle(self, times: int, text: str) -> Optional[InputRequest]:
         """
-            Legcay commands and cheat commands to play the game
+            Legacy commands and cheat commands to play the game
             This is to be gradually deprecated in favour of new game mechanics
         """
 
