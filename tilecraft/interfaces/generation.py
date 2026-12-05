@@ -2,7 +2,8 @@ import random
 import pygame
 
 from tilecraft import ASSETS_DIR 
-from tilecraft.game_state import Commands, Screen 
+from tilecraft.commands import Commands
+from tilecraft.game_state import Screen 
 from tilecraft.generation import UndergroundGeneratePortal
 from tilecraft.interfaces.interface import Interface, ScreenID
 from tilecraft.player import Player
