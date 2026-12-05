@@ -1,16 +1,20 @@
+from tilecraft.notifications import Notifications
+
 from .items import ITEM_TYPES, Enchantment, Item
 from .inventory import Inventory
 from .player_info import Experience
 
-#Print Item List
-def print_cheats(screen, name: str):
+
+def print_cheats(screen: Notifications, name: str):
+    """ Print Item List """
     screen.print("CODE   ITEM NAME")
     screen.print('-' * 25)
     for i in range(len(name)):
         screen.print((str(i) + ' ' * (7 - len(str(i))) + str(name[i])))
 
-#/give command
-def give(screen, item_id: str):
+
+def give(screen: Notifications, item_id: str):
+    """ /give command """
     item_id = item_id.replace(' ', '') #REMOVE WHITESPACES
     # CALCULATE CODE AND AMOUNT
     if ',' in item_id and item_id[-1] != ',':
@@ -32,8 +36,9 @@ def give(screen, item_id: str):
     except ValueError:
         screen.print("Invalid Input")
 
-#/teleport command
-def teleport(screen, internalX: int, internalY: int, coords):
+
+def teleport(screen: Notifications, internalX: int, internalY: int, coords):
+    """ /teleport command """
     if ',' in coords:
         try:
             x = coords[0:coords.index(',')]
@@ -48,8 +53,9 @@ def teleport(screen, internalX: int, internalY: int, coords):
         screen.print("Invalid input")
     return internalX, internalY
 
-#/enchant command
-def enchant(screen, inventory: Inventory, enchantment: str):
+
+def enchant(screen: Notifications, inventory: Inventory, enchantment: str):
+    """ /enchant command """
     if inventory.hotbar_item is not None:
         enchantment = enchantment.replace(' ', '') #remove whitespaces
         if ',' in enchantment and enchantment[-1] != ',':
@@ -66,8 +72,9 @@ def enchant(screen, inventory: Inventory, enchantment: str):
         screen.print("No item in selected hotbar slot")
     return None
 
-#/experience command
-def experience(screen, exp: Experience, level: str):
+
+def experience(screen: Notifications, exp: Experience, level: str):
+    """ /experience command """
     try:
         level = int(level)
         if level > 0:

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
+from typing import Optional
 
 import pygame
 
@@ -9,6 +10,7 @@ from tilecraft import ASSETS_DIR
 from .cheats import print_cheats, give, enchant, teleport, experience
 from .constants import RandomNumberGenerator
 from .items import ITEM_TYPES, Item
+from .notifications import InputRequest, Notifications
 from .player import Player
 from .world import TilecraftWorld
 
@@ -128,16 +130,35 @@ class Screen:
                     self.typingText = self.typingText[0: comma]
                     try:
                         number = int(number)
-                        # Prevent crashes by limiting number size
-                        commands(number, self.typingText, self.game_state)
+                        self.__handle_command_request(number)
                     except ValueError:
                         self.print("Invalid integer")
                 else:
-                    number = 1  # Set number to 1 when number is not specified
-                    commands(number, self.typingText, self.game_state)
+                    self.__handle_command_request(1)
             # Regular text message
             else:
                 self.print(f"<Player> {self.typingText}")
+
+    def __handle_command_request(self, times: int) -> None:
+        """ Handles a request from the backend commands() function """
+        request = commands(times, self.typingText, self.game_state, self)
+
+        if request is InputRequest.GIVE_ITEM:
+            length = len(list(ITEM_TYPES.keys())) - 1
+            self.start_typing(f"Item ID (0 - {length}): ")
+            return
+
+        if request is InputRequest.TELEPORT:
+            self.start_typing("Coordinates (X,Y): ")
+            return
+
+        if request is InputRequest.ENCHANT:
+            self.start_typing("Enchantment (Name, Lvl): ")
+            return
+
+        if request is InputRequest.EXPERIENCE:
+            self.start_typing("Experience Level: ")
+            return
 
     def print(self, text: str) -> None:
         self.timer = 0
@@ -193,69 +214,69 @@ class GameState:
     debug_mode: bool
 
 
-def commands(number: int, val: str, game_state: GameState) -> None:
+def commands(number: int, command: str, game_state: GameState, notifications: Notifications) -> Optional[InputRequest]:
     """
         Legcay commands and cheat commands to play the game
         This is to be gradually deprecated in favour of new game mechanics
     """
 
     if number < 1 or number > 16:
-        game_state.screen.print("ERROR: Invalid Integer")
-        return
+        notifications.print("ERROR: Invalid Integer")
+        return None
 
     for _ in range(number):
 
         # Loot Village Hay
-        if val == "/lootvillagehay":
+        if command == "/lootvillagehay":
             if game_state.player.dimension != "Overworld":
-                game_state.screen.print("You are not in the overworld")
-                return
+                notifications.print("You are not in the overworld")
+                return None
             if game_state.player.inventory.hotbar_item is None:
-                game_state.screen.print("Require Stone Hoe")
-                return
+                notifications.print("Require Stone Hoe")
+                return None
             if game_state.player.inventory.hotbar_item.name != "Stone Hoe":
-                game_state.screen.print("Require Stone Hoe")
-                return
+                notifications.print("Require Stone Hoe")
+                return None
             for j in range(len(game_state.world.bound_village)):
                 if (game_state.world.bound_village[j][0][0] < game_state.player.x < game_state.world.bound_village[j][0][2]) and (
                         game_state.world.bound_village[j][1][0] < game_state.player.y < game_state.world.bound_village[j][1][2]):
                     hay = game_state.rng.next_random(25, 45)
                     game_state.player.inventory.add(Item.new("Hay Bale", hay))
-                    game_state.screen.print("+" + str(hay) + " Hay Bale")
+                    notifications.print("+" + str(hay) + " Hay Bale")
                     actualX = game_state.world.bound_village[j][0][1]
                     actualY = game_state.world.bound_village[j][1][1]
                     game_state.world.empty_vil1.append([actualX, actualY])
                     game_state.world.bound_village.remove(game_state.world.bound_village[j])
                     try_set_empty_village(game_state.world, actualX, actualY)
-                    return
+                    return None
             else:
-                game_state.screen.print("You are not at a village")
+                notifications.print("You are not at a village")
 
         # Loot Village Beds
-        elif val == "/lootvillagebeds":
+        elif command == "/lootvillagebeds":
             if game_state.player.dimension != "Overworld":
-                game_state.screen.print("You are not in the overworld")
-                return
+                notifications.print("You are not in the overworld")
+                return None
             for j in range(len(game_state.world.bound_village2)):
                 if (game_state.world.bound_village2[j][0][0] < game_state.player.x < game_state.world.bound_village2[j][0][2]) and (
                         game_state.world.bound_village2[j][1][0] < game_state.player.y < game_state.world.bound_village2[j][1][2]):
                     beds = game_state.rng.next_random(2, 7)
                     game_state.player.inventory.add(Item.new("Bed", beds))
-                    game_state.screen.print("+" + str(beds) + " Beds")
+                    notifications.print("+" + str(beds) + " Beds")
                     actualX = game_state.world.bound_village2[j][0][1]
                     actualY = game_state.world.bound_village2[j][1][1]
                     game_state.world.empty_vil2.append([actualX, actualY])
                     game_state.world.bound_village2.remove(game_state.world.bound_village2[j])
                     try_set_empty_village(game_state.world, actualX, actualY)
-                    return
+                    return None
             else:
-                game_state.screen.print("You are not at a village")
+                notifications.print("You are not at a village")
 
         # Loot Village Blacksmith
-        elif val == "/lootvillageblacksmith":
+        elif command == "/lootvillageblacksmith":
             if game_state.player.dimension != "Overworld":
-                game_state.screen.print("You are not in the overworld")
-                return
+                notifications.print("You are not in the overworld")
+                return None
             for j in range(len(game_state.world.bound_village3)):
                 if (game_state.world.bound_village3[j][0][0] < game_state.player.x < game_state.world.bound_village3[j][0][2]) and (game_state.world.bound_village3[j][1][0] < game_state.player.y < game_state.world.bound_village3[j][1][2]):
 
@@ -297,13 +318,13 @@ def commands(number: int, val: str, game_state: GameState) -> None:
 
                     # UPDATE AND PRINT INVENTORY VALUES
                     if blacksmith_iron > 0:
-                        game_state.screen.print(f"+{blacksmith_iron} Iron Ingot")
+                        notifications.print(f"+{blacksmith_iron} Iron Ingot")
                         game_state.player.inventory.add(Item.new("Iron Ingot", blacksmith_iron))
                     if blacksmith_diamond > 0:
-                        game_state.screen.print(f"+{blacksmith_diamond} Diamond")
+                        notifications.print(f"+{blacksmith_diamond} Diamond")
                         game_state.player.inventory.add(Item.new("Diamond", blacksmith_diamond))
                     if blacksmith_bread > 0:
-                        game_state.screen.print(f"+{blacksmith_bread} Bread")
+                        notifications.print(f"+{blacksmith_bread} Bread")
                         game_state.player.inventory.add(Item.new("Bread", blacksmith_bread))
 
                     actualX = game_state.world.bound_village3[j][0][1]
@@ -311,21 +332,21 @@ def commands(number: int, val: str, game_state: GameState) -> None:
                     game_state.world.empty_vil3.append([actualX, actualY])
                     game_state.world.bound_village3.remove(game_state.world.bound_village3[j])
                     try_set_empty_village(game_state.world, actualX, actualY)
-                    return
+                    return None
             else:
-                game_state.screen.print("You are not at a village")
+                notifications.print("You are not at a village")
 
         # Loot Village Library
-        elif val == "/lootvillagelibrary":
+        elif command == "/lootvillagelibrary":
             if game_state.player.dimension != "Overworld":
-                game_state.screen.print("You are not in the overworld")
-                return
+                notifications.print("You are not in the overworld")
+                return None
             for j in range(len(game_state.world.bound_village4)):
                 if (game_state.world.bound_village4[j][0][0] < game_state.player.x < game_state.world.bound_village4[j][0][2]) and (game_state.world.bound_village4[j][1][0] < game_state.player.y < game_state.world.bound_village4[j][1][2]):
                     library_bookshelf = game_state.rng.next_random(1, 3)
                     library_books = game_state.rng.next_random(7, 14)
-                    game_state.screen.print(f"+{library_bookshelf} Bookshelf")
-                    game_state.screen.print(f"+{library_books} Books")
+                    notifications.print(f"+{library_bookshelf} Bookshelf")
+                    notifications.print(f"+{library_books} Books")
                     game_state.player.inventory.add(Item.new("Bookshelf", library_bookshelf))
                     game_state.player.inventory.add(Item.new("Book", library_books))
                     actualX = game_state.world.bound_village4[j][0][1]
@@ -333,17 +354,17 @@ def commands(number: int, val: str, game_state: GameState) -> None:
                     game_state.world.empty_vil4.append([actualX, actualY])
                     game_state.world.bound_village4.remove(game_state.world.bound_village4[j])
                     try_set_empty_village(game_state.world, actualX, actualY)
-                    return
+                    return None
             else:
-                game_state.screen.print("You are not at a village")
+                notifications.print("You are not at a village")
 
         # Enter Nether Dimension
-        elif val == "/dimensionnether":
+        elif command == "/dimensionnether":
             for j in range(len(game_state.world.bound_overworld_portal)):
                 if (game_state.world.bound_overworld_portal[j][0][0] < game_state.player.x < game_state.world.bound_overworld_portal[j][0][2]) and (
                         game_state.world.bound_overworld_portal[j][1][0] < game_state.player.y < game_state.world.bound_overworld_portal[j][1][2]) and game_state.player.dimension == 'Overworld':
                     game_state.player.dimension = 'Nether'
-                    game_state.screen.print("Entering Nether Dimension...")
+                    notifications.print("Entering Nether Dimension...")
                     actualX = game_state.world.bound_overworld_portal[j][0][1]
                     actualY = game_state.world.bound_overworld_portal[j][1][1]
                     game_state.background = (255, 153, 153)
@@ -357,49 +378,49 @@ def commands(number: int, val: str, game_state: GameState) -> None:
                             [actualX / 8 - 10 / 16, actualX / 8, actualX / 8 + 10 / 16],
                             [actualY / 8 - 10 / 16, actualY / 8, actualY / 8 + 10 / 16]
                         ])
-                    return
+                    return None
             else:
-                game_state.screen.print("You are not at a nether portal")
+                notifications.print("You are not at a nether portal")
 
         # Enter Overworld Dimension
-        elif val == "/dimensionoverworld":
+        elif command == "/dimensionoverworld":
             if game_state.player.dimension != 'Nether':
-                game_state.screen.print("You are already in the overworld")
-                return
+                notifications.print("You are already in the overworld")
+                return None
             for j in range(len(game_state.world.bound_nether_portal)):
                 if (game_state.world.bound_nether_portal[j][0][0] < game_state.player.x < game_state.world.bound_nether_portal[j][0][2]) and (
                         game_state.world.bound_nether_portal[j][1][0] < game_state.player.y < game_state.world.bound_nether_portal[j][1][2]):
                     game_state.player.dimension = 'Overworld'
-                    game_state.screen.print("Entering Overworld Dimension...")
+                    notifications.print("Entering Overworld Dimension...")
                     actualX = game_state.world.bound_nether_portal[j][0][1]
                     actualY = game_state.world.bound_nether_portal[j][1][1]
                     game_state.background = (255, 255, 255)
                     game_state.player.x *= 8
                     game_state.player.y *= 8
-                    return
+                    return None
             else:
-                game_state.screen.print("You are not at a nether portal")
+                notifications.print("You are not at a nether portal")
 
         # Loot Bastion
-        elif val == "/lootbastion":
+        elif command == "/lootbastion":
             if game_state.player.dimension != 'Nether':
-                game_state.screen.print("You are not in the nether")
-                return
+                notifications.print("You are not in the nether")
+                return None
             for j in range(len(game_state.world.bound_bastion)):
                 if (game_state.world.bound_bastion[j][0][0] < game_state.player.x < game_state.world.bound_bastion[j][0][2]) and (
                         game_state.world.bound_bastion[j][1][0] < game_state.player.y < game_state.world.bound_bastion[j][1][2]):
                     game_state.player.inventory.add(Item.new("Pigstep Disc", 1))
-                    game_state.screen.print("+1 Pigstep Disc")
+                    notifications.print("+1 Pigstep Disc")
                     actualX = game_state.world.bound_bastion[j][0][1]
                     actualY = game_state.world.bound_bastion[j][1][1]
                     game_state.world.empty_bastion.append([actualX, actualY])
                     game_state.world.bound_bastion.remove(game_state.world.bound_bastion[j])
                     break
             else:
-                game_state.screen.print("You are not at a bastion.")
+                notifications.print("You are not at a bastion.")
 
         # Play Pigstep Music Disc
-        elif val == "/playpigstep":
+        elif command == "/playpigstep":
 
             # Declare Variables
             pigstep_disc_bool = False
@@ -423,16 +444,16 @@ def commands(number: int, val: str, game_state: GameState) -> None:
                 pygame.mixer.music.play()
                 unlocked = game_state.player.advancements_manager.check_music_player()
                 if unlocked:
-                    game_state.screen.print("Advancement unlocked: Music Player")
+                    notifications.print("Advancement unlocked: Music Player")
                     game_state.timer.running = False
             else:
-                game_state.screen.print("Error: Not Enough Resources")
+                notifications.print("Error: Not Enough Resources")
 
         # Loot Ruined Portal
-        elif val == "/lootruinedportal":
+        elif command == "/lootruinedportal":
             if game_state.player.dimension != "Overworld":
-                game_state.screen.print("You are not in the overworld")
-                return
+                notifications.print("You are not in the overworld")
+                return None
             for j in range(len(game_state.world.bound_ruined_portal)):
                 if (game_state.world.bound_ruined_portal[j][0][0] < game_state.player.x < game_state.world.bound_ruined_portal[j][0][2]) and (
                         game_state.world.bound_ruined_portal[j][1][0] < game_state.player.y < game_state.world.bound_ruined_portal[j][1][2]):
@@ -442,17 +463,17 @@ def commands(number: int, val: str, game_state: GameState) -> None:
                     R_golden_apple_val = game_state.rng.next_random(0, 2)
                     R_obsidian_val = game_state.rng.next_random(0, 3)
                     game_state.player.inventory.add(Item.new("Iron Ingot", R_iron_val))  # Add Iron Ingot
-                    game_state.screen.print(f"+{R_iron_val} Iron Ingot")
+                    notifications.print(f"+{R_iron_val} Iron Ingot")
                     game_state.player.inventory.add(Item.new("Flint", R_flint_val))  # Add Flint
-                    game_state.screen.print(f"+{R_flint_val} Flint")
+                    notifications.print(f"+{R_flint_val} Flint")
                     if R_golden_carrot_val > 0:  # Add Golden Carrot
-                        game_state.screen.print(f"+{R_golden_carrot_val} Golden Carrot")
+                        notifications.print(f"+{R_golden_carrot_val} Golden Carrot")
                         game_state.player.inventory.add(Item.new("Golden Carrot", R_golden_carrot_val))
                     if R_golden_apple_val > 0:  # Add Golden Apple
-                        game_state.screen.print(f"+{R_golden_apple_val} Golden Apple")
+                        notifications.print(f"+{R_golden_apple_val} Golden Apple")
                         game_state.player.inventory.add(Item.new("Golden Apple", R_golden_apple_val))
                     if R_obsidian_val > 0:  # Add Obsidian
-                        game_state.screen.print(f"+{R_obsidian_val} Obsidian")
+                        notifications.print(f"+{R_obsidian_val} Obsidian")
                         game_state.player.inventory.add(Item.new("Obsidian", R_obsidian_val))
                     actualX = game_state.world.bound_ruined_portal[j][0][1]
                     actualY = game_state.world.bound_ruined_portal[j][1][1]
@@ -461,13 +482,13 @@ def commands(number: int, val: str, game_state: GameState) -> None:
                     try_set_empty_ruined_portal(game_state.world, actualX, actualY)
                     break
             else:
-                game_state.screen.print("You are not at a ruined portal")
+                notifications.print("You are not at a ruined portal")
 
         # Complete Ruined Portal
-        elif val == "/portalcomplete":
+        elif command == "/portalcomplete":
             if game_state.player.dimension != "Overworld":
-                game_state.screen.print("You are not in the overworld")
-                return
+                notifications.print("You are not in the overworld")
+                return None
             for j in range(len(game_state.world.bound_ruined_portal2)):
                 if (game_state.world.bound_ruined_portal2[j][0][0] < game_state.player.x < game_state.world.bound_ruined_portal2[j][0][2]) and (
                         game_state.world.bound_ruined_portal2[j][1][0] < game_state.player.y < game_state.world.bound_ruined_portal2[j][1][2]):
@@ -493,10 +514,10 @@ def commands(number: int, val: str, game_state: GameState) -> None:
                     if flint_and_steel_bool and obsidian_bool:
                         if obsidian_num > 0:
                             game_state.player.inventory.items[obsidian_index] = game_state.player.inventory.items[obsidian_index].adjust_number(-obsidian_num)
-                            game_state.screen.print(f"-{obsidian_num} Obsidian")
-                            game_state.screen.print("Ruined Portal has been completed")
+                            notifications.print(f"-{obsidian_num} Obsidian")
+                            notifications.print("Ruined Portal has been completed")
                         else:
-                            game_state.screen.print("Portal is already complete")
+                            notifications.print("Portal is already complete")
                         actualX = game_state.world.bound_ruined_portal2[j][0][1]
                         actualY = game_state.world.bound_ruined_portal2[j][1][1]
                         game_state.world.empty_ruined_portal2.append([actualX, actualY])
@@ -507,57 +528,54 @@ def commands(number: int, val: str, game_state: GameState) -> None:
                         try_set_empty_ruined_portal(game_state.world, actualX, actualY)
                         break
                     elif obsidian_bool and not flint_and_steel_bool:
-                        game_state.screen.print("Require Flint and Steel")
+                        notifications.print("Require Flint and Steel")
                         break
                     elif flint_and_steel_bool and not obsidian_bool:
-                        game_state.screen.print(f"Require {obsidian_num} Obsidian")
+                        notifications.print(f"Require {obsidian_num} Obsidian")
                         break
                     else:
-                        game_state.screen.print(f"Require {obsidian_num} Obsidian")
-                        game_state.screen.print("Require Flint and Steel")
+                        notifications.print(f"Require {obsidian_num} Obsidian")
+                        notifications.print("Require Flint and Steel")
                         break
             else:
-                game_state.screen.print("You are not at a ruined portal")
+                notifications.print("You are not at a ruined portal")
 
         # cheats datapack - list items
-        elif val == "/table":
+        elif command == "/table":
             if game_state.load == "Cheats":
-                print_cheats(game_state.screen, list(ITEM_TYPES.keys()))
+                print_cheats(notifications, list(ITEM_TYPES.keys()))
             else:
-                game_state.screen.print("REQUIRE CHEATS DATAPACK")
+                notifications.print("REQUIRE CHEATS DATAPACK")
 
         # cheats datapack - give item
-        elif val == "/give":
+        elif command == "/give":
             if game_state.load == "Cheats":
-                length = len(list(ITEM_TYPES.keys())) - 1
-                game_state.screen.start_typing(f"Item ID (0 - {length}): ")
-            else:
-                game_state.screen.print("REQUIRE CHEATS DATAPACK")
+                return InputRequest.GIVE_ITEM
+            notifications.print("REQUIRE CHEATS DATAPACK")
 
         # cheats datapack - teleport
-        elif val == "/tp":
+        elif command == "/tp":
             if game_state.load == "Cheats":
-                game_state.screen.start_typing("Coordinates (X,Y): ")
-            else:
-                game_state.screen.print("REQUIRE CHEATS DATAPACK")
+                return InputRequest.TELEPORT
+            notifications.print("REQUIRE CHEATS DATAPACK")
 
         # cheats datapack - enchant an item
-        elif val == "/enchant":
+        elif command == "/enchant":
             if game_state.load == "Cheats":
-                game_state.screen.start_typing("Enchantment (Name, Lvl): ")
-            else:
-                game_state.screen.print("REQUIRE CHEATS DATAPACK")
+                return InputRequest.ENCHANT
+            notifications.print("REQUIRE CHEATS DATAPACK")
         
-        # cheats datapack - give player experience points 
-        elif val == "/experience":
+        # cheats datapack - give player experience points
+        elif command == "/experience":
             if game_state.load == "Cheats":
-                game_state.screen.start_typing("Experience Level: ")
-            else:
-                game_state.screen.print("REQUIRE CHEATS DATAPACK")
+                return InputRequest.EXPERIENCE
+            notifications.print("REQUIRE CHEATS DATAPACK")
 
         # default case
         else:
-            game_state.screen.print("Invalid Function")
+            notifications.print("Invalid Function")
+
+    return None
 
 
 def try_set_empty_village(world: TilecraftWorld, actualX: int, actualY: int) -> None:
