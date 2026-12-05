@@ -71,6 +71,11 @@ def main() -> None:
         # update screen
         current_screen.update(fps)
 
+        # deliver pending notifications
+        if game_state.screen is not None:
+            for message in game_state.notifications.drain():
+                game_state.screen.print(message)
+
         # render screen
         current_screen.render(world, fps, frame_count)
         pygame.display.flip()

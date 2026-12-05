@@ -2,7 +2,7 @@ import random
 import pygame
 
 from tilecraft import ASSETS_DIR 
-from tilecraft.game_state import Screen 
+from tilecraft.game_state import Commands, Screen 
 from tilecraft.generation import UndergroundGeneratePortal
 from tilecraft.interfaces.interface import Interface, ScreenID
 from tilecraft.player import Player
@@ -39,9 +39,16 @@ class OverworldGeneratingScreen(Interface):
         pygame.mixer.music.play()
 
         # generate world
-        self.game_state.world = TilecraftWorld(self.game_state.rng, self.game_state.seed)  # Create World
-        self.game_state.player = Player(self.context, self.game_state.rng, self.game_state.world)  # Create Player
-        self.game_state.screen = Screen(self.game_state) # Create Text Screen
+        self.game_state.world = TilecraftWorld(self.game_state.rng, self.game_state.seed)
+
+        # create player
+        self.game_state.player = Player(self.context, self.game_state.rng, self.game_state.world)
+
+        # create new command-line screen, passing the existing notifications buffer
+        self.game_state.screen = Screen(
+            self.game_state, 
+            Commands(self.game_state, self.game_state.notifications)
+        )
 
         # set start ticks from when world finished generating
         self.game_state.start_ticks = pygame.time.get_ticks()
