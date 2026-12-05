@@ -3,7 +3,7 @@ from typing import Optional
 import pygame
 
 from tilecraft import ASSETS_DIR
-from tilecraft.cheats import print_cheats
+from tilecraft.cheats import print_cheats, give, teleport, enchant, experience
 from tilecraft.notifications import Notifications, InputRequest
 from tilecraft.game_state import GameState
 from tilecraft.items import Item, ITEM_TYPES
@@ -381,6 +381,29 @@ class Commands:
                 self.notifications.print("Invalid Function")
 
         return None
+
+
+    def give(self, text: str) -> None:
+        """ Return call for the /give command """
+        item = give(self.notifications, text)
+        self.game_state.player.inventory.add(item)
+
+
+    def teleport(self, text: str) -> None:
+        """ Return call for the /tp command """
+        player = self.game_state.player
+        player.x, player.y = teleport(self.notifications, player.x, player.y, text)
+
+    def enchant(self, text: str) -> None:
+        """ Return call for the /enchant command """
+        item = enchant(self.notifications, self.game_state.player.inventory, text)
+        if item is not None:
+            self.game_state.player.inventory.hotbar_item = item
+
+
+    def experience(self, text: str) -> None:
+        """ Return call for the /experience command """
+        experience(self.notifications, self.game_state.player.experience, text)
 
 
 def try_set_empty_village(world: TilecraftWorld, actualX: int, actualY: int) -> None:

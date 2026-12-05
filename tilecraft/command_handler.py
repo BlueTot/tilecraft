@@ -12,3 +12,19 @@ class CommandHandler(Protocol):
     def handle(self, times: int, text: str) -> Optional[InputRequest]:
         """ Calls a command `text` iteratively, `times` times. """
         ...
+
+    def give(self, text: str) -> None:
+        """ Return call for the /give command on the user-inputted string `text` """
+        ...
+
+    def teleport(self, text: str) -> None:
+        """ Return call for the /tp command on the user-inputted string `text` """
+        ...
+
+    def enchant(self, text: str) -> None:
+        """ Return call for the /enchant command on the user-inputted string `text` """
+        ...
+
+    def experience(self, text: str) -> None:
+        """ Return call for the /experience command on the user-inputted string `text` """
+        ...

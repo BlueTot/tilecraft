@@ -1,3 +1,5 @@
+from typing import Optional
+
 from tilecraft.notifications import Notifications
 
 from .items import ITEM_TYPES, Enchantment, Item
@@ -5,7 +7,7 @@ from .inventory import Inventory
 from .player_info import Experience
 
 
-def print_cheats(screen: Notifications, name: str):
+def print_cheats(screen: Notifications, name: str) -> None:
     """ Print Item List """
     screen.print("CODE   ITEM NAME")
     screen.print('-' * 25)
@@ -13,7 +15,7 @@ def print_cheats(screen: Notifications, name: str):
         screen.print((str(i) + ' ' * (7 - len(str(i))) + str(name[i])))
 
 
-def give(screen: Notifications, item_id: str):
+def give(screen: Notifications, item_id: str) -> Optional[Item]:
     """ /give command """
     item_id = item_id.replace(' ', '') #REMOVE WHITESPACES
     # CALCULATE CODE AND AMOUNT
@@ -35,9 +37,10 @@ def give(screen: Notifications, item_id: str):
             return None
     except ValueError:
         screen.print("Invalid Input")
+        return None
 
 
-def teleport(screen: Notifications, internalX: int, internalY: int, coords):
+def teleport(screen: Notifications, internalX: float, internalY: float, coords) -> tuple[float, float]:
     """ /teleport command """
     if ',' in coords:
         try:
@@ -54,7 +57,7 @@ def teleport(screen: Notifications, internalX: int, internalY: int, coords):
     return internalX, internalY
 
 
-def enchant(screen: Notifications, inventory: Inventory, enchantment: str):
+def enchant(screen: Notifications, inventory: Inventory, enchantment: str) -> Optional[Item]:
     """ /enchant command """
     if inventory.hotbar_item is not None:
         enchantment = enchantment.replace(' ', '') #remove whitespaces
@@ -73,7 +76,7 @@ def enchant(screen: Notifications, inventory: Inventory, enchantment: str):
     return None
 
 
-def experience(screen: Notifications, exp: Experience, level: str):
+def experience(screen: Notifications, exp: Experience, level: str) -> None:
     """ /experience command """
     try:
         level = int(level)

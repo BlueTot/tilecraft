@@ -7,7 +7,6 @@ import pygame
 
 from tilecraft import ASSETS_DIR
 from tilecraft.command_handler import CommandHandler
-from .cheats import give, enchant, teleport, experience
 from .constants import RandomNumberGenerator
 from .items import ITEM_TYPES
 from .notifications import InputRequest, NotificationsBuffer
@@ -64,7 +63,11 @@ class SpeedrunTimer:
 
 
 class Screen:
-    def __init__(self, game_state: GameState, command_handler: CommandHandler):
+    """ 
+        Text input/output widget to print notifications and take user input
+    """
+
+    def __init__(self, command_handler: CommandHandler):
         self.x = 0
         self.y = 570
         self.input_line = 0
@@ -75,7 +78,6 @@ class Screen:
         self.foretext = ''
         self.timer = 0
 
-        self.game_state = game_state 
         self.command_handler = command_handler
 
     def scroll_up(self) -> None:
@@ -99,22 +101,26 @@ class Screen:
         self.input_line = 0
         self.isTyping = False
         length = len(list(ITEM_TYPES.keys())) - 1
+
         if self.foretext == f'Item ID (0 - {length}): ':
-            self.game_state.player.inventory.add(give(self, self.typingText))
+            self.command_handler.give(self.typingText)
             self.foretext = ''
+
         elif self.foretext == 'Coordinates (X,Y): ':
-            self.game_state.player.x, self.game_state.player.y = teleport(self, self.game_state.player.x, self.game_state.player.y, self.typingText)
+            self.command_handler.teleport(self.typingText)
             self.foretext = ''
+
         elif self.foretext == "Enchantment (Name, Lvl): ":
-            item = enchant(self, self.game_state.player.inventory, self.typingText)
-            if item is not None:
-                self.game_state.player.inventory.hotbar_item = item
+            self.command_handler.enchant(self.typingText)
             self.foretext = ''
+
         elif self.foretext == "Experience Level: ":
-            experience(self, self.game_state.player.experience, self.typingText)
+            self.command_handler.experience(self.typingText)
             self.foretext = ''
+
         else:
             self.text_validate()
+
         self.typingText = ''
         self.position = 0
 
