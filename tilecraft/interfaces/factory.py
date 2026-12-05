@@ -3,7 +3,8 @@ import pygame
 
 from tilecraft.constants import Context
 from tilecraft.interfaces.interface import Interface, ScreenID
-from tilecraft.game_state import GameState 
+from tilecraft.game_state import GameState
+from tilecraft.ui.ui_state import UIState
 
 from .gameplay import GameScreen, DeathScreen
 from .generation import OverworldGeneratingScreen, UndergroundGeneratingScreen
@@ -12,12 +13,12 @@ from .menus import TitleScreen, HowToPlayScreen, PatchNotesScreen, GameCreditsSc
 
 
 # type definition for interface constructor
-ScreenConstructor = Callable[[pygame.Surface, Context, GameState], Interface]
+ScreenConstructor = Callable[[pygame.Surface, Context, GameState, UIState], Interface]
 
 
 # mapping of screen ID to screen constructor
 SCREEN_TYPES: dict[ScreenID, ScreenConstructor] = {
-    ScreenID.GAME: GameScreen, 
+    ScreenID.GAME: GameScreen,
     ScreenID.INVENTORY: InventoryScreen,
     ScreenID.CRAFTING: CraftingScreen,
     ScreenID.SMELTING: SmeltingScreen,
@@ -34,14 +35,11 @@ SCREEN_TYPES: dict[ScreenID, ScreenConstructor] = {
 }
 
 
-def create_screen(screen_id: ScreenID, display: pygame.Surface, context: Context, game_state: GameState) -> Interface:
-    """
-        Creates a new screen for screen_id passing the parameters
-    """
-
+def create_screen(screen_id: ScreenID, display: pygame.Surface, context: Context, game_state: GameState, ui_state: UIState) -> Interface:
+    """ Creates a new screen for screen_id passing the parameters """
     try:
         screen_type = SCREEN_TYPES[screen_id]
     except KeyError:
         raise ValueError(f"Cannot create screen for {screen_id!r}") from None
     
-    return screen_type(display, context, game_state)
+    return screen_type(display, context, game_state, ui_state)

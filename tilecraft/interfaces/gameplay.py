@@ -12,6 +12,7 @@ from tilecraft.ui.game import (
     HotbarWidget,
     HungerBarWidget,
 )
+from tilecraft.ui.ui_state import UIState
 
 
 class GameScreen(GameRunningScreen):
@@ -19,8 +20,8 @@ class GameScreen(GameRunningScreen):
         Main game window
     """
 
-    def __init__(self, display: pygame.Surface, context: Context, game_state: GameState):
-        super().__init__(display, context, game_state)
+    def __init__(self, display: pygame.Surface, context: Context, game_state: GameState, ui_state: UIState) -> None:
+        super().__init__(display, context, game_state, ui_state)
 
         self.health_bar_widget = HealthBarWidget(self.game_state.player.health)
         self.hunger_bar_widget = HungerBarWidget(self.game_state.player.hunger)
@@ -30,7 +31,7 @@ class GameScreen(GameRunningScreen):
 
 
     def handle_event(self, event: pygame.event.Event) -> None:
-        if not self.game_state.screen.isTyping:
+        if not self.ui_state.console.isTyping:
 
             if event.type == pygame.QUIT:
                 self.request_screen(ScreenID.TITLE)
@@ -50,26 +51,26 @@ class GameScreen(GameRunningScreen):
 
                 if event.key == pygame.K_f: # advancements key
                     if not self.game_state.player.advancements_manager.completed_advancements:
-                        self.game_state.screen.print("YOU HAVE NOT EARNED ANY ADVANCEMENTS")
+                        self.ui_state.console.print("YOU HAVE NOT EARNED ANY ADVANCEMENTS")
                     else:
-                        self.game_state.screen.print("Advancements: ")
+                        self.ui_state.console.print("Advancements: ")
                         for advancement in self.game_state.player.advancements_manager.completed_advancements:
-                            self.game_state.screen.print(f"- {advancement.name}")
+                            self.ui_state.console.print(f"- {advancement.name}")
 
                 if event.key == pygame.K_t: # input and chat key
-                    self.game_state.screen.start_typing('')
+                    self.ui_state.console.start_typing('')
 
                 if event.key == pygame.K_q: # eat key
                     if self.game_state.player.inventory.hotbar_item is None:
-                        self.game_state.screen.print("You are not holding a food item!")
+                        self.ui_state.console.print("You are not holding a food item!")
                         return
 
                     if self.game_state.player.inventory.hotbar_item.item_type != "Food":
-                        self.game_state.screen.print("You are not holding a food item!")
+                        self.ui_state.console.print("You are not holding a food item!")
                         return
 
                     if not self.game_state.player.eat(): # try to eat
-                        self.game_state.screen.print("You are not holding a food item!")
+                        self.ui_state.console.print("You are not holding a food item!")
                         return
 
                 if event.key == pygame.K_0: # debug key
@@ -121,15 +122,15 @@ class GameScreen(GameRunningScreen):
         else:
             if event.type == pygame.KEYDOWN:
                 if event.key == pygame.K_SPACE: #Type Space
-                    self.game_state.screen.type(' ')
+                    self.ui_state.console.type(' ')
                 elif event.key == pygame.K_RETURN: #Enter Key
-                    self.game_state.screen.stop_typing()
+                    self.ui_state.console.stop_typing()
                 elif event.key == pygame.K_BACKSPACE: #Delete
-                    self.game_state.screen.delete()
+                    self.ui_state.console.delete()
                 else:
                     char = str(pygame.key.name(event.key)) #Get Key name
                     if len(char) == 1: #Check to prevent non-alphabetical and non-number keys
-                        self.game_state.screen.type(char)
+                        self.ui_state.console.type(char)
 
         return
 
@@ -141,6 +142,11 @@ class GameScreen(GameRunningScreen):
             pygame.time.get_ticks() - self.game_state.start_ticks
         ) / 1000.0
 
+        # deliver pending notifications
+        if self.ui_state.console is not None:
+            for message in self.game_state.notifications.drain():
+                self.ui_state.console.print(message)
+
 
     def render(self, world_map: pygame.Surface, fps: float, frame_count: int) -> None:
 
@@ -149,7 +155,7 @@ class GameScreen(GameRunningScreen):
             self.request_screen(ScreenID.UNDERGROUND_GENERATING)
             return
 
-        if not self.game_state.screen.isTyping:
+        if not self.ui_state.console.isTyping:
 
             if self.game_state.player.dead: # kill player
                 self.request_screen(ScreenID.DEATH)
@@ -165,9 +171,9 @@ class GameScreen(GameRunningScreen):
             # handle screen up/down arrow movements
             keys = pygame.key.get_pressed()
             if keys[pygame.K_UP]: # scroll up
-                self.game_state.screen.scroll_up()
+                self.ui_state.console.scroll_up()
             elif keys[pygame.K_DOWN]: # scroll down
-                self.game_state.screen.scroll_down()
+                self.ui_state.console.scroll_down()
 
         self.display.fill((0, 0, 0))  # Fill world_map border black
         world_map.fill(self.game_state.background)  # Fill world_map background colour
@@ -194,11 +200,11 @@ class GameScreen(GameRunningScreen):
             self.game_state.player.inventory, self.game_state.player.armour, self.game_state.player.dimension
         )
         for advancement in newly_unlocked_advancements:
-            self.game_state.screen.print(f"Advancement unlocked: {advancement.name}")
+            self.ui_state.console.print(f"Advancement unlocked: {advancement.name}")
             if isinstance(advancement, GodGearAdvancement):
                 self.game_state.timer.running = False
         
-        self.game_state.screen.render(world_map) #Render Text self.game_state.screen
+        self.ui_state.console.render(world_map) #Render Text self.ui_state.console
 
         # general rendering
         self.display.blit(world_map, (0, 0))  # Render map to display
@@ -210,8 +216,8 @@ class DeathScreen(Interface):
         Screen shown when the player dies
     """
 
-    def __init__(self, display: pygame.Surface, context: Context, game_state: GameState):
-        super().__init__(display, context, game_state)
+    def __init__(self, display: pygame.Surface, context: Context, game_state: GameState, ui_state: UIState) -> None:
+        super().__init__(display, context, game_state, ui_state)
 
         minute = int(self.game_state.play_time_seconds // 60)
         seconds = int(round(self.game_state.play_time_seconds % 60))

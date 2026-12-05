@@ -1,16 +1,22 @@
+from typing import Optional
+
+from tilecraft.notifications import Notifications
+
 from .items import ITEM_TYPES, Enchantment, Item
 from .inventory import Inventory
 from .player_info import Experience
 
-#Print Item List
-def print_cheats(screen, name: str):
+
+def print_cheats(screen: Notifications, name: str) -> None:
+    """ Print Item List """
     screen.print("CODE   ITEM NAME")
     screen.print('-' * 25)
     for i in range(len(name)):
         screen.print((str(i) + ' ' * (7 - len(str(i))) + str(name[i])))
 
-#/give command
-def give(screen, item_id: str):
+
+def give(screen: Notifications, item_id: str) -> Optional[Item]:
+    """ /give command """
     item_id = item_id.replace(' ', '') #REMOVE WHITESPACES
     # CALCULATE CODE AND AMOUNT
     if ',' in item_id and item_id[-1] != ',':
@@ -31,9 +37,11 @@ def give(screen, item_id: str):
             return None
     except ValueError:
         screen.print("Invalid Input")
+        return None
 
-#/teleport command
-def teleport(screen, internalX: int, internalY: int, coords):
+
+def teleport(screen: Notifications, internalX: float, internalY: float, coords) -> tuple[float, float]:
+    """ /teleport command """
     if ',' in coords:
         try:
             x = coords[0:coords.index(',')]
@@ -48,8 +56,9 @@ def teleport(screen, internalX: int, internalY: int, coords):
         screen.print("Invalid input")
     return internalX, internalY
 
-#/enchant command
-def enchant(screen, inventory: Inventory, enchantment: str):
+
+def enchant(screen: Notifications, inventory: Inventory, enchantment: str) -> Optional[Item]:
+    """ /enchant command """
     if inventory.hotbar_item is not None:
         enchantment = enchantment.replace(' ', '') #remove whitespaces
         if ',' in enchantment and enchantment[-1] != ',':
@@ -66,8 +75,9 @@ def enchant(screen, inventory: Inventory, enchantment: str):
         screen.print("No item in selected hotbar slot")
     return None
 
-#/experience command
-def experience(screen, exp: Experience, level: str):
+
+def experience(screen: Notifications, exp: Experience, level: str) -> None:
+    """ /experience command """
     try:
         level = int(level)
         if level > 0:

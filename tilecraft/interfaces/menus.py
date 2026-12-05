@@ -6,6 +6,7 @@ from tilecraft.constants import RandomNumberGenerator, SCREEN_WIDTH, Context
 from tilecraft.interfaces.interface import Interface, ScreenID
 from tilecraft.game_state import SpeedrunTimer, GameState
 from tilecraft.ui.general import Button, Dropdown, ScrollableTextBox, TextInput
+from tilecraft.ui.ui_state import UIState
 
 
 class TitleScreen(Interface):
@@ -19,8 +20,8 @@ class TitleScreen(Interface):
 
     LOAD_OPTIONS = ['"Music Player" Speedrun Data Pack', '"God Gear" Speedrun Data Pack', 'Cheats Data Pack', 'None']
 
-    def __init__(self, display: pygame.Surface, context: Context, game_state: GameState):
-        super().__init__(display, context, game_state)
+    def __init__(self, display: pygame.Surface, context: Context, game_state: GameState, ui_state: UIState):
+        super().__init__(display, context, game_state, ui_state)
 
         text_input_font = pygame.font.Font(str(ASSETS_DIR / "minecraft-font/MinecraftRegular-Bmg3.otf"), 20)
         button_font = pygame.font.Font(str(ASSETS_DIR / "minecraft-font/MinecraftRegular-Bmg3.otf"), 30)
@@ -206,8 +207,8 @@ class HowToPlayScreen(Interface):
     TEXT_INPUT_WIDTH = 600
     TEXT_INPUT_HEIGHT = 570
 
-    def __init__(self, display: pygame.Surface, context: Context, game_state: GameState):
-        super().__init__(display, context, game_state)
+    def __init__(self, display: pygame.Surface, context: Context, game_state: GameState, ui_state: UIState):
+        super().__init__(display, context, game_state, ui_state)
 
         font = pygame.font.Font(str(ASSETS_DIR / "minecraft-font/MinecraftRegular-Bmg3.otf"), 18)
 
@@ -264,8 +265,8 @@ class PatchNotesScreen(Interface):
     TEXT_INPUT_WIDTH = 600
     TEXT_INPUT_HEIGHT = 570
 
-    def __init__(self, display: pygame.Surface, context: Context, game_state: GameState):
-        super().__init__(display, context, game_state)
+    def __init__(self, display: pygame.Surface, context: Context, game_state: GameState, ui_state: UIState):
+        super().__init__(display, context, game_state, ui_state)
 
         font = pygame.font.Font(str(ASSETS_DIR / "minecraft-font/MinecraftRegular-Bmg3.otf"), 18)
 
@@ -322,8 +323,8 @@ class GameCreditsScreen(Interface):
     TEXT_INPUT_WIDTH = 600
     TEXT_INPUT_HEIGHT = 570
 
-    def __init__(self, display: pygame.Surface, context: Context, game_state: GameState):
-        super().__init__(display, context, game_state)
+    def __init__(self, display: pygame.Surface, context: Context, game_state: GameState, ui_state: UIState):
+        super().__init__(display, context, game_state, ui_state)
 
         font = pygame.font.Font(str(ASSETS_DIR / "minecraft-font/MinecraftRegular-Bmg3.otf"), 18)
         
