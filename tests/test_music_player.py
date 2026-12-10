@@ -34,6 +34,7 @@ def make_commands(*items: str) -> tuple[Commands, RecordingMusicPlayer, Notifica
 
 
 def test_playpigstep_plays_each_time_and_announces_advancement_once() -> None:
+    """ Test that Pigstep replays and only the first play announces the unlock and stops the timer. """
     commands, music_player, notifications, timer = make_commands("Pigstep Disc", "Jukebox")
 
     commands.handle(1, "/playpigstep")
@@ -50,6 +51,7 @@ def test_playpigstep_plays_each_time_and_announces_advancement_once() -> None:
 
 @pytest.mark.parametrize("item", ["Pigstep Disc", "Jukebox"])
 def test_playpigstep_requires_both_disc_and_jukebox(item: str) -> None:
+    """ Test that either missing item blocks playback and leaves the timer running. """
     commands, music_player, notifications, timer = make_commands(item)
 
     commands.handle(1, "/playpigstep")
@@ -60,6 +62,7 @@ def test_playpigstep_requires_both_disc_and_jukebox(item: str) -> None:
 
 
 def test_pygame_music_player_plays_packaged_track(monkeypatch: pytest.MonkeyPatch) -> None:
+    """ Test that the pygame player starts the packaged track using SDL's dummy audio driver. """
     monkeypatch.setenv("SDL_AUDIODRIVER", "dummy")
     pygame.mixer.quit()
     music_player = PygameMusicPlayer()
