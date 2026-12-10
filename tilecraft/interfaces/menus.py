@@ -91,9 +91,7 @@ class TitleScreen(Interface):
         )
 
         # play minecraft music upon startup
-        pygame.mixer.init()
-        pygame.mixer.music.load(random.choice([str(ASSETS_DIR / "music/song6.mp3"), str(ASSETS_DIR / "music/song8.mp3")]))
-        pygame.mixer.music.play()
+        self.ui_state.music_player.play(random.choice(("music/song6.mp3", "music/song8.mp3")))
 
 
     def get_seed(self) -> int:
