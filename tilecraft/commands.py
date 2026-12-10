@@ -1,12 +1,10 @@
 from typing import Optional
 
-import pygame
-
-from tilecraft import ASSETS_DIR
 from tilecraft.cheats import print_cheats, give, teleport, enchant, experience
 from tilecraft.notifications import Notifications, InputRequest
 from tilecraft.game_state import GameState
 from tilecraft.items import Item, ITEM_TYPES
+from tilecraft.music_player import MusicPlayer
 from tilecraft.world import TilecraftWorld
 
 
@@ -14,9 +12,10 @@ class Commands:
     """
         Handles all command line calls from the user, implements CommandHandler.
     """
-    def __init__(self, game_state: GameState, notifications: Notifications) -> None:
+    def __init__(self, game_state: GameState, notifications: Notifications, music_player: MusicPlayer) -> None:
         self.game_state = game_state
         self.notifications = notifications
+        self.music_player = music_player
 
 
     def handle(self, times: int, text: str) -> Optional[InputRequest]:
@@ -243,10 +242,7 @@ class Commands:
                             break
 
                 if pigstep_disc_bool and jukebox_bool:  # Play Pigstep
-                    pygame.mixer.init()
-                    pygame.mixer.music.load(str(ASSETS_DIR / "pigstep.mp3"))
-                    pygame.mixer.music.set_volume(10)
-                    pygame.mixer.music.play()
+                    self.music_player.play("pigstep.mp3")
                     unlocked = self.game_state.player.advancements_manager.check_music_player()
                     if unlocked:
                         self.notifications.print("Advancement unlocked: Music Player")

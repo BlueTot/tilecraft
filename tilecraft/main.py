@@ -2,8 +2,9 @@ from __future__ import annotations
 import random
 import pygame
 
-from tilecraft import ASSETS_DIR, VERSION
+from tilecraft import VERSION
 from .ui.factory import create_console
+from .ui.music_player import GAMEPLAY_TRACKS, PygameMusicPlayer
 from .ui.ui_state import UIState
 from .constants import create_context
 from .game_state import GameState
@@ -40,7 +41,8 @@ def main() -> None:
         debug_mode=False,
     )
 
-    ui_state = UIState(create_console(game_state))
+    music_player = PygameMusicPlayer()
+    ui_state = UIState(create_console(game_state, music_player), music_player)
 
     # start at the title screen
     current_screen: Interface = create_screen(ScreenID.TITLE, display, context, game_state, ui_state)
@@ -79,9 +81,8 @@ def main() -> None:
         current_screen.render(world, fps, frame_count)
         pygame.display.flip()
 
-        if current_screen.game_state.rng is not None and not pygame.mixer.music.get_busy():
+        if current_screen.game_state.rng is not None and not music_player.is_playing():
             if current_screen.game_state.rng.next_random(1, 500) == 1:
-                pygame.mixer.music.load(str(ASSETS_DIR / "music/song") + str(random.choice([3, 5, 7, 11, 12, 13, 14, 18])) + ".mp3")
-                pygame.mixer.music.play()
+                music_player.play(random.choice(GAMEPLAY_TRACKS))
 
     pygame.quit()
