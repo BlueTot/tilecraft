@@ -37,7 +37,7 @@ class GameScreen(GameRunningScreen):
 
         # if console is typing, don't handle any other event
         console = self.ui_state.console
-        if console.handle_event(event) or console.isTyping:
+        if console.handle_event(event) or console.is_typing:
             return
 
         if event.type == pygame.QUIT:
@@ -147,7 +147,7 @@ class GameScreen(GameRunningScreen):
             self.request_screen(ScreenID.UNDERGROUND_GENERATING)
             return
 
-        if not self.ui_state.console.isTyping:
+        if not self.ui_state.console.is_typing:
 
             if self.game_state.player.dead: # kill player
                 self.request_screen(ScreenID.DEATH)

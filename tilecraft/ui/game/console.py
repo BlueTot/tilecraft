@@ -14,17 +14,23 @@ class Console(Widget):
     """
 
     def __init__(self, command_handler: CommandHandler):
-        self.x = 0
-        self.y = 570
-        self.input_line = 0
-        self.print_list = []
-        self.isTyping = False
-        self.typingText = ''
-        self.position = 0
-        self.foretext = ''
-        self.timer = 0
+        self.__x = 0
+        self.__y = 570
+        self.__input_line = 0
+        self.__print_list = []
+        self.__is_typing = False
+        self.__typing_text = ''
+        self.__position = 0
+        self.__foretext = ''
+        self.__timer = 0
 
-        self.command_handler = command_handler
+        self.__command_handler = command_handler
+
+
+    @property
+    def is_typing(self) -> bool:
+        """ Returns true if the console is in typing mode """
+        return self.__is_typing
 
 
     def handle_event(self, event: pygame.event.Event) -> bool:
@@ -32,7 +38,7 @@ class Console(Widget):
             Handles an event from the user, returning True if event handled
         """
 
-        if not self.isTyping:
+        if not self.__is_typing:
             if event.type == pygame.KEYDOWN and event.key == pygame.K_t:
                 self.__start_typing("")
                 return True
@@ -63,7 +69,7 @@ class Console(Widget):
 
     def update(self, fps: float) -> None:
         """ Handle screen up/down arrow movements """
-        if not self.isTyping:
+        if not self.__is_typing:
             return
 
         keys = pygame.key.get_pressed()
@@ -75,72 +81,72 @@ class Console(Widget):
 
     def __scroll_up(self) -> None:
         """ Scroll up the console's log """
-        if self.position < len(self.print_list) - 15:
-            self.position += 1
+        if self.__position < len(self.__print_list) - 15:
+            self.__position += 1
 
 
     def __scroll_down(self) -> None:
         """ Scroll down the console's log """
-        if self.position > 0:
-            self.position -= 1
+        if self.__position > 0:
+            self.__position -= 1
 
 
     def __start_typing(self, text) -> None:
         """ Start typing to the current line """
-        self.input_line = 15
-        self.isTyping = True
-        self.foretext = text
-        self.timer = 0
+        self.__input_line = 15
+        self.__is_typing = True
+        self.__foretext = text
+        self.__timer = 0
 
 
     def __type(self, char) -> None:
         """ Type a character `char` to the current line """
-        self.typingText += char
+        self.__typing_text += char
 
 
     def __stop_typing(self) -> None:
         """ Stop typing to the current line, and run the command if needed """
-        self.input_line = 0
-        self.isTyping = False
+        self.__input_line = 0
+        self.__is_typing = False
         length = len(list(ITEM_TYPES.keys())) - 1
 
-        if self.foretext == f'Item ID (0 - {length}): ':
-            self.command_handler.give(self.typingText)
-            self.foretext = ''
+        if self.__foretext == f'Item ID (0 - {length}): ':
+            self.__command_handler.give(self.__typing_text)
+            self.__foretext = ''
 
-        elif self.foretext == 'Coordinates (X,Y): ':
-            self.command_handler.teleport(self.typingText)
-            self.foretext = ''
+        elif self.__foretext == 'Coordinates (X,Y): ':
+            self.__command_handler.teleport(self.__typing_text)
+            self.__foretext = ''
 
-        elif self.foretext == "Enchantment (Name, Lvl): ":
-            self.command_handler.enchant(self.typingText)
-            self.foretext = ''
+        elif self.__foretext == "Enchantment (Name, Lvl): ":
+            self.__command_handler.enchant(self.__typing_text)
+            self.__foretext = ''
 
-        elif self.foretext == "Experience Level: ":
-            self.command_handler.experience(self.typingText)
-            self.foretext = ''
+        elif self.__foretext == "Experience Level: ":
+            self.__command_handler.experience(self.__typing_text)
+            self.__foretext = ''
 
         else:
             self.__text_validate()
 
-        self.typingText = ''
-        self.position = 0
+        self.__typing_text = ''
+        self.__position = 0
 
 
     def __delete(self) -> None:
         """ Delete a character from the current line """
-        self.typingText = self.typingText[0:-1]
+        self.__typing_text = self.__typing_text[0:-1]
 
 
     def __text_validate(self) -> None:
         """ Validate the current request and handle the command """
-        if len(self.typingText) != 0:
-            if self.typingText[0] == '/':
-                self.typingText = self.typingText.replace(' ', '')  # REMOVE WHITESPACES
-                if ',' in self.typingText and self.typingText[-1] != ',':
-                    comma = self.typingText.index(',')
-                    number = self.typingText[comma + 1:len(self.typingText)]
-                    self.typingText = self.typingText[0: comma]
+        if len(self.__typing_text) != 0:
+            if self.__typing_text[0] == '/':
+                self.__typing_text = self.__typing_text.replace(' ', '')  # REMOVE WHITESPACES
+                if ',' in self.__typing_text and self.__typing_text[-1] != ',':
+                    comma = self.__typing_text.index(',')
+                    number = self.__typing_text[comma + 1:len(self.__typing_text)]
+                    self.__typing_text = self.__typing_text[0: comma]
                     try:
                         number = int(number)
                         self.__handle_command_request(number)
@@ -150,12 +156,12 @@ class Console(Widget):
                     self.__handle_command_request(1)
             # Regular text message
             else:
-                self.print(f"<Player> {self.typingText}")
+                self.print(f"<Player> {self.__typing_text}")
 
 
     def __handle_command_request(self, times: int) -> None:
         """ Handles a request from the backend commands() function """
-        request = self.command_handler.handle(times, self.typingText)
+        request = self.__command_handler.handle(times, self.__typing_text)
 
         if request is InputRequest.GIVE_ITEM:
             length = len(list(ITEM_TYPES.keys())) - 1
@@ -177,31 +183,31 @@ class Console(Widget):
 
     def print(self, text: str) -> None:
         """ Appends `text` to the log """
-        self.timer = 0
-        self.print_list.append(text)
+        self.__timer = 0
+        self.__print_list.append(text)
 
 
     def render(self, surface: pygame.Surface, context: Context) -> None:
         """ Renders the console to the surface """
 
-        if self.timer == 600:
+        if self.__timer == 600:
             return
 
-        if len(self.print_list) <= 16:
-            screen_list = self.print_list[:]
-            height = len(self.print_list) * 15 + self.input_line
+        if len(self.__print_list) <= 16:
+            screen_list = self.__print_list[:]
+            height = len(self.__print_list) * 15 + self.__input_line
         else:
-            if self.position == 0:
-                screen_list = self.print_list[-16 - self.position:]
-                height = 16 * 15 + self.input_line
+            if self.__position == 0:
+                screen_list = self.__print_list[-16 - self.__position:]
+                height = 16 * 15 + self.__input_line
             else:
-                screen_list = self.print_list[-16 - self.position: 0 - self.position]
-                height = 16 * 15 + self.input_line
+                screen_list = self.__print_list[-16 - self.__position: 0 - self.__position]
+                height = 16 * 15 + self.__input_line
 
         screen_list.reverse()
         width = 375
-        x = self.x
-        y = self.y - height
+        x = self.__x
+        y = self.__y - height
         background = pygame.Surface((width, height))
         background.fill((125, 125, 125))
         background.set_alpha(200)
@@ -209,7 +215,7 @@ class Console(Widget):
 
         font = pygame.font.Font(str(ASSETS_DIR / "monofur/monof55.ttf"), 18)
         for i in range(len(screen_list)):
-            surface.blit(font.render(screen_list[i], False, (255, 255, 255)), (x, y + height - (i + 1) * 15 - self.input_line))
-        surface.blit(font.render(self.foretext + self.typingText, True, (255, 255, 255)), (x, y + height - 15))
+            surface.blit(font.render(screen_list[i], False, (255, 255, 255)), (x, y + height - (i + 1) * 15 - self.__input_line))
+        surface.blit(font.render(self.__foretext + self.__typing_text, True, (255, 255, 255)), (x, y + height - 15))
 
-        self.timer += 1
+        self.__timer += 1
