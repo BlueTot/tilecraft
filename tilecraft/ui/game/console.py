@@ -34,7 +34,7 @@ class Console(Widget):
 
         if not self.isTyping:
             if event.type == pygame.KEYDOWN and event.key == pygame.K_t:
-                self.start_typing("")
+                self.__start_typing("")
                 return True
             return False
 
@@ -68,24 +68,24 @@ class Console(Widget):
 
         keys = pygame.key.get_pressed()
         if keys[pygame.K_UP]: # scroll up
-            self.scroll_up()
+            self.__scroll_up()
         elif keys[pygame.K_DOWN]: # scroll down
-            self.scroll_down()
+            self.__scroll_down()
 
 
-    def scroll_up(self) -> None:
+    def __scroll_up(self) -> None:
         """ Scroll up the console's log """
         if self.position < len(self.print_list) - 15:
             self.position += 1
 
 
-    def scroll_down(self) -> None:
+    def __scroll_down(self) -> None:
         """ Scroll down the console's log """
         if self.position > 0:
             self.position -= 1
 
 
-    def start_typing(self, text) -> None:
+    def __start_typing(self, text) -> None:
         """ Start typing to the current line """
         self.input_line = 15
         self.isTyping = True
@@ -159,19 +159,19 @@ class Console(Widget):
 
         if request is InputRequest.GIVE_ITEM:
             length = len(list(ITEM_TYPES.keys())) - 1
-            self.start_typing(f"Item ID (0 - {length}): ")
+            self.__start_typing(f"Item ID (0 - {length}): ")
             return
 
         if request is InputRequest.TELEPORT:
-            self.start_typing("Coordinates (X,Y): ")
+            self.__start_typing("Coordinates (X,Y): ")
             return
 
         if request is InputRequest.ENCHANT:
-            self.start_typing("Enchantment (Name, Lvl): ")
+            self.__start_typing("Enchantment (Name, Lvl): ")
             return
 
         if request is InputRequest.EXPERIENCE:
-            self.start_typing("Experience Level: ")
+            self.__start_typing("Experience Level: ")
             return
 
 
