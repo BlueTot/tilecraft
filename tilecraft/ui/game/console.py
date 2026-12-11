@@ -2,11 +2,13 @@ import pygame
 
 from tilecraft import ASSETS_DIR
 from tilecraft.command_handler import CommandHandler
+from tilecraft.constants import Context
 from tilecraft.items import ITEM_TYPES
 from tilecraft.notifications import InputRequest
+from tilecraft.ui.widget import Widget
 
 
-class Screen:
+class Screen(Widget):
     """ 
         Text input/output widget to print notifications and take user input
     """
@@ -23,6 +25,33 @@ class Screen:
         self.timer = 0
 
         self.command_handler = command_handler
+
+
+    def handle_event(self, event: pygame.event.Event) -> bool:
+        """
+            Handles an event from the user, returning True if event handled
+        """
+
+        if not self.isTyping or event.type != pygame.KEYDOWN:
+            return False
+
+        match event.key:
+            case pygame.K_SPACE:
+                self.type(" ")
+                return True
+            case pygame.K_RETURN:
+                self.stop_typing()
+                return True
+            case pygame.K_BACKSPACE:
+                self.delete()
+                return True
+            case _:
+                char = str(pygame.key.name(event.key)) #Get Key name
+                if len(char) == 1: #Check to prevent non-alphabetical and non-number keys
+                    self.type(char)
+                    return True
+
+        return False
 
     def scroll_up(self) -> None:
         if self.position < len(self.print_list) - 15:
@@ -115,7 +144,11 @@ class Screen:
         self.timer = 0
         self.print_list.append(text)
 
-    def render(self, display: pygame.Surface) -> None:
+    def render(self, surface: pygame.Surface, context: Context) -> None:
+        """
+            Renders the console to the surface
+        """
+
         if self.timer == 600:
             return
 
@@ -134,14 +167,14 @@ class Screen:
         width = 375
         x = self.x
         y = self.y - height
-        surface = pygame.Surface((width, height))
-        surface.fill((125, 125, 125))
-        surface.set_alpha(200)
-        display.blit(surface, (x, y))
+        background = pygame.Surface((width, height))
+        background.fill((125, 125, 125))
+        background.set_alpha(200)
+        surface.blit(background, (x, y))
 
         font = pygame.font.Font(str(ASSETS_DIR / "monofur/monof55.ttf"), 18)
         for i in range(len(screen_list)):
-            display.blit(font.render(screen_list[i], False, (255, 255, 255)), (x, y + height - (i + 1) * 15 - self.input_line))
-        display.blit(font.render(self.foretext + self.typingText, True, (255, 255, 255)), (x, y + height - 15))
+            surface.blit(font.render(screen_list[i], False, (255, 255, 255)), (x, y + height - (i + 1) * 15 - self.input_line))
+        surface.blit(font.render(self.foretext + self.typingText, True, (255, 255, 255)), (x, y + height - 15))
 
         self.timer += 1
