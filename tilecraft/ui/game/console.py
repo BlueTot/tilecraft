@@ -60,15 +60,30 @@ class Console(Widget):
 
             return False
 
+
+    def update(self, fps: float) -> None:
+        """ Handle screen up/down arrow movements """
+        if not self.isTyping:
+            return
+
+        keys = pygame.key.get_pressed()
+        if keys[pygame.K_UP]: # scroll up
+            self.scroll_up()
+        elif keys[pygame.K_DOWN]: # scroll down
+            self.scroll_down()
+
+
     def scroll_up(self) -> None:
         """ Scroll up the console's log """
         if self.position < len(self.print_list) - 15:
             self.position += 1
 
+
     def scroll_down(self) -> None:
         """ Scroll down the console's log """
         if self.position > 0:
             self.position -= 1
+
 
     def start_typing(self, text) -> None:
         """ Start typing to the current line """
@@ -77,9 +92,11 @@ class Console(Widget):
         self.foretext = text
         self.timer = 0
 
+
     def __type(self, char) -> None:
         """ Type a character `char` to the current line """
         self.typingText += char
+
 
     def __stop_typing(self) -> None:
         """ Stop typing to the current line, and run the command if needed """
@@ -109,9 +126,11 @@ class Console(Widget):
         self.typingText = ''
         self.position = 0
 
+
     def __delete(self) -> None:
         """ Delete a character from the current line """
         self.typingText = self.typingText[0:-1]
+
 
     def __text_validate(self) -> None:
         """ Validate the current request and handle the command """
@@ -132,6 +151,7 @@ class Console(Widget):
             # Regular text message
             else:
                 self.print(f"<Player> {self.typingText}")
+
 
     def __handle_command_request(self, times: int) -> None:
         """ Handles a request from the backend commands() function """
@@ -154,10 +174,12 @@ class Console(Widget):
             self.start_typing("Experience Level: ")
             return
 
+
     def print(self, text: str) -> None:
         """ Appends `text` to the log """
         self.timer = 0
         self.print_list.append(text)
+
 
     def render(self, surface: pygame.Surface, context: Context) -> None:
         """ Renders the console to the surface """

@@ -138,9 +138,10 @@ class GameScreen(GameRunningScreen):
             for message in self.game_state.notifications.drain():
                 self.ui_state.console.print(message)
 
+        self.ui_state.console.update(fps)
+
 
     def render(self, world_map: pygame.Surface, fps: float, frame_count: int) -> None:
-
 
         if self.game_state.player.dimension == "Underground" and not self.game_state.world.is_underground_generated:
             self.request_screen(ScreenID.UNDERGROUND_GENERATING)
@@ -156,15 +157,6 @@ class GameScreen(GameRunningScreen):
                 self.game_state.player.breaking(fps)
 
             self.game_state.player.move()  # Move self.game_state.player
-
-        else:
-
-            # handle screen up/down arrow movements
-            keys = pygame.key.get_pressed()
-            if keys[pygame.K_UP]: # scroll up
-                self.ui_state.console.scroll_up()
-            elif keys[pygame.K_DOWN]: # scroll down
-                self.ui_state.console.scroll_down()
 
         self.display.fill((0, 0, 0))  # Fill world_map border black
         world_map.fill(self.game_state.background)  # Fill world_map background colour
