@@ -8,7 +8,7 @@ from tilecraft.notifications import InputRequest
 from tilecraft.ui.widget import Widget
 
 
-class Screen(Widget):
+class Console(Widget):
     """ 
         Text input/output widget to print notifications and take user input
     """
@@ -37,40 +37,45 @@ class Screen(Widget):
 
         match event.key:
             case pygame.K_SPACE:
-                self.type(" ")
+                self.__type(" ")
                 return True
             case pygame.K_RETURN:
-                self.stop_typing()
+                self.__stop_typing()
                 return True
             case pygame.K_BACKSPACE:
-                self.delete()
+                self.__delete()
                 return True
             case _:
                 char = str(pygame.key.name(event.key)) #Get Key name
                 if len(char) == 1: #Check to prevent non-alphabetical and non-number keys
-                    self.type(char)
+                    self.__type(char)
                     return True
 
         return False
 
     def scroll_up(self) -> None:
+        """ Scroll up the console's log """
         if self.position < len(self.print_list) - 15:
             self.position += 1
 
     def scroll_down(self) -> None:
+        """ Scroll down the console's log """
         if self.position > 0:
             self.position -= 1
 
     def start_typing(self, text) -> None:
+        """ Start typing to the current line """
         self.input_line = 15
         self.isTyping = True
         self.foretext = text
         self.timer = 0
 
-    def type(self, char) -> None:
+    def __type(self, char) -> None:
+        """ Type a character `char` to the current line """
         self.typingText += char
 
-    def stop_typing(self) -> None:
+    def __stop_typing(self) -> None:
+        """ Stop typing to the current line, and run the command if needed """
         self.input_line = 0
         self.isTyping = False
         length = len(list(ITEM_TYPES.keys())) - 1
@@ -92,15 +97,17 @@ class Screen(Widget):
             self.foretext = ''
 
         else:
-            self.text_validate()
+            self.__text_validate()
 
         self.typingText = ''
         self.position = 0
 
-    def delete(self) -> None:
+    def __delete(self) -> None:
+        """ Delete a character from the current line """
         self.typingText = self.typingText[0:-1]
 
-    def text_validate(self) -> None:
+    def __text_validate(self) -> None:
+        """ Validate the current request and handle the command """
         if len(self.typingText) != 0:
             if self.typingText[0] == '/':
                 self.typingText = self.typingText.replace(' ', '')  # REMOVE WHITESPACES
@@ -141,13 +148,12 @@ class Screen(Widget):
             return
 
     def print(self, text: str) -> None:
+        """ Appends `text` to the log """
         self.timer = 0
         self.print_list.append(text)
 
     def render(self, surface: pygame.Surface, context: Context) -> None:
-        """
-            Renders the console to the surface
-        """
+        """ Renders the console to the surface """
 
         if self.timer == 600:
             return
