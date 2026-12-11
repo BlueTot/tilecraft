@@ -35,12 +35,11 @@ class GameScreen(GameRunningScreen):
             Handles all events from the user for the game screen
         """
 
-        # handle events for the console
-        if self.ui_state.console.isTyping:
-            self.ui_state.console.handle_event(event)
+        # if console is typing, don't handle any other event
+        console = self.ui_state.console
+        if console.handle_event(event) or console.isTyping:
             return
 
-        # if console isn't typing, handle all regular game events
         if event.type == pygame.QUIT:
             self.request_screen(ScreenID.TITLE)
             return
@@ -64,9 +63,6 @@ class GameScreen(GameRunningScreen):
                     self.ui_state.console.print("Advancements: ")
                     for advancement in self.game_state.player.advancements_manager.completed_advancements:
                         self.ui_state.console.print(f"- {advancement.name}")
-
-            if event.key == pygame.K_t: # input and chat key
-                self.ui_state.console.start_typing('')
 
             if event.key == pygame.K_q: # eat key
                 if self.game_state.player.inventory.hotbar_item is None:

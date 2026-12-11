@@ -32,26 +32,33 @@ class Console(Widget):
             Handles an event from the user, returning True if event handled
         """
 
-        if not self.isTyping or event.type != pygame.KEYDOWN:
+        if not self.isTyping:
+            if event.type == pygame.KEYDOWN and event.key == pygame.K_t:
+                self.start_typing("")
+                return True
             return False
 
-        match event.key:
-            case pygame.K_SPACE:
-                self.__type(" ")
-                return True
-            case pygame.K_RETURN:
-                self.__stop_typing()
-                return True
-            case pygame.K_BACKSPACE:
-                self.__delete()
-                return True
-            case _:
-                char = str(pygame.key.name(event.key)) #Get Key name
-                if len(char) == 1: #Check to prevent non-alphabetical and non-number keys
-                    self.__type(char)
-                    return True
+        else:
+            if event.type != pygame.KEYDOWN:
+                return False
 
-        return False
+            match event.key:
+                case pygame.K_SPACE:
+                    self.__type(" ")
+                    return True
+                case pygame.K_RETURN:
+                    self.__stop_typing()
+                    return True
+                case pygame.K_BACKSPACE:
+                    self.__delete()
+                    return True
+                case _:
+                    char = str(pygame.key.name(event.key)) #Get Key name
+                    if len(char) == 1: #Check to prevent non-alphabetical and non-number keys
+                        self.__type(char)
+                        return True
+
+            return False
 
     def scroll_up(self) -> None:
         """ Scroll up the console's log """
