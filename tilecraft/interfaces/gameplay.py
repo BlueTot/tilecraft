@@ -31,106 +31,97 @@ class GameScreen(GameRunningScreen):
 
 
     def handle_event(self, event: pygame.event.Event) -> None:
-        if not self.ui_state.console.isTyping:
+        """
+            Handles all events from the user for the game screen
+        """
 
-            if event.type == pygame.QUIT:
+        # if console is typing, don't handle any other event
+        console = self.ui_state.console
+        if console.handle_event(event) or console.is_typing:
+            return
+
+        if event.type == pygame.QUIT:
+            self.request_screen(ScreenID.TITLE)
+            return
+
+        elif event.type == pygame.KEYDOWN:
+
+            # handle switch to hotbar events
+            self.hotbar_widget.handle_event(event)
+
+            if event.key == pygame.K_ESCAPE: # escape key (quit)
                 self.request_screen(ScreenID.TITLE)
                 return
 
-            elif event.type == pygame.KEYDOWN:
+            if event.key == pygame.K_e: # inventory key
+                self.request_screen(ScreenID.INVENTORY)
 
-                # handle switch to hotbar events
-                self.hotbar_widget.handle_event(event)
+            if event.key == pygame.K_f: # advancements key
+                if not self.game_state.player.advancements_manager.completed_advancements:
+                    self.ui_state.console.print("YOU HAVE NOT EARNED ANY ADVANCEMENTS")
+                else:
+                    self.ui_state.console.print("Advancements: ")
+                    for advancement in self.game_state.player.advancements_manager.completed_advancements:
+                        self.ui_state.console.print(f"- {advancement.name}")
 
-                if event.key == pygame.K_ESCAPE: # escape key (quit)
-                    self.request_screen(ScreenID.TITLE)
+            if event.key == pygame.K_q: # eat key
+                if self.game_state.player.inventory.hotbar_item is None:
+                    self.ui_state.console.print("You are not holding a food item!")
                     return
 
-                if event.key == pygame.K_e: # inventory key
-                    self.request_screen(ScreenID.INVENTORY)
+                if self.game_state.player.inventory.hotbar_item.item_type != "Food":
+                    self.ui_state.console.print("You are not holding a food item!")
+                    return
 
-                if event.key == pygame.K_f: # advancements key
-                    if not self.game_state.player.advancements_manager.completed_advancements:
-                        self.ui_state.console.print("YOU HAVE NOT EARNED ANY ADVANCEMENTS")
-                    else:
-                        self.ui_state.console.print("Advancements: ")
-                        for advancement in self.game_state.player.advancements_manager.completed_advancements:
-                            self.ui_state.console.print(f"- {advancement.name}")
+                if not self.game_state.player.eat(): # try to eat
+                    self.ui_state.console.print("You are not holding a food item!")
+                    return
 
-                if event.key == pygame.K_t: # input and chat key
-                    self.ui_state.console.start_typing('')
+            if event.key == pygame.K_0: # debug key
+                self.game_state.debug_mode = not self.game_state.debug_mode
 
-                if event.key == pygame.K_q: # eat key
-                    if self.game_state.player.inventory.hotbar_item is None:
-                        self.ui_state.console.print("You are not holding a food item!")
-                        return
+            if event.key == pygame.K_a:  # Turn Left
+                pos = self.game_state.player.direction_list.index(self.game_state.player.direction)
+                self.game_state.player.direction = self.game_state.player.direction_list[pos - 1]
 
-                    if self.game_state.player.inventory.hotbar_item.item_type != "Food":
-                        self.ui_state.console.print("You are not holding a food item!")
-                        return
-
-                    if not self.game_state.player.eat(): # try to eat
-                        self.ui_state.console.print("You are not holding a food item!")
-                        return
-
-                if event.key == pygame.K_0: # debug key
-                    self.game_state.debug_mode = not self.game_state.debug_mode
-
-                if event.key == pygame.K_a:  # Turn Left
-                    pos = self.game_state.player.direction_list.index(self.game_state.player.direction)
-                    self.game_state.player.direction = self.game_state.player.direction_list[pos - 1]
-
-                if event.key == pygame.K_d:  # Turn Right
-                    pos = self.game_state.player.direction_list.index(self.game_state.player.direction)
-                    if pos == 3:
-                        self.game_state.player.direction = self.game_state.player.direction_list[0]
-                    else:
-                        self.game_state.player.direction = self.game_state.player.direction_list[pos + 1]
-
-            elif event.type == pygame.MOUSEBUTTONDOWN:  # Mouse Button Down Clicking Event
-
-                if pygame.mouse.get_pressed(3)[2]:  # Right Click
-                    self.game_state.player.mouse_button = 2
-                    if self.game_state.player.inventory.hotbar_item is not None:
-                        if self.game_state.player.inventory.hotbar_item.name == 'Crafting Table': #Crafting Key
-                            self.request_screen(ScreenID.CRAFTING)
-                        elif self.game_state.player.inventory.hotbar_item.name == 'Furnace': #Smelting Key
-                            self.request_screen(ScreenID.SMELTING)
-                        elif self.game_state.player.inventory.hotbar_item.name == 'Enchanting Table': #Enchanting Key
-                            self.request_screen(ScreenID.ENCHANTING)
-                        elif self.game_state.player.inventory.hotbar_item.name == 'Compressor': #Compressing Key
-                            self.request_screen(ScreenID.COMPRESSING)
-                        elif self.game_state.player.inventory.hotbar_item.name == "Grindstone": #Repairing and Disenchanting Key
-                            self.request_screen(ScreenID.GRINDSTONE)
-                        elif self.game_state.player.inventory.hotbar_item.name == "Bucket": #Picking up liquids
-                            self.game_state.player.pick_up_liquid()
-                        elif self.game_state.player.inventory.hotbar_item.name == "Water Bucket" or \
-                                self.game_state.player.inventory.hotbar_item.name == "Lava Bucket":  #Placing liquids
-                            self.game_state.player.place_liquid()
-                        else:
-                            self.game_state.player.place_tile()
-
-                elif pygame.mouse.get_pressed(3)[0]:
-                    self.game_state.player.mouse_button = 1
-                    self.game_state.player.isBreaking = True
-
-            if event.type == pygame.MOUSEBUTTONUP:
-                if self.game_state.player.mouse_button == 1:
-                    self.game_state.player.breaking_time = 0
-                    self.game_state.player.isBreaking = False
-
-        else:
-            if event.type == pygame.KEYDOWN:
-                if event.key == pygame.K_SPACE: #Type Space
-                    self.ui_state.console.type(' ')
-                elif event.key == pygame.K_RETURN: #Enter Key
-                    self.ui_state.console.stop_typing()
-                elif event.key == pygame.K_BACKSPACE: #Delete
-                    self.ui_state.console.delete()
+            if event.key == pygame.K_d:  # Turn Right
+                pos = self.game_state.player.direction_list.index(self.game_state.player.direction)
+                if pos == 3:
+                    self.game_state.player.direction = self.game_state.player.direction_list[0]
                 else:
-                    char = str(pygame.key.name(event.key)) #Get Key name
-                    if len(char) == 1: #Check to prevent non-alphabetical and non-number keys
-                        self.ui_state.console.type(char)
+                    self.game_state.player.direction = self.game_state.player.direction_list[pos + 1]
+
+        elif event.type == pygame.MOUSEBUTTONDOWN:  # Mouse Button Down Clicking Event
+
+            if pygame.mouse.get_pressed(3)[2]:  # Right Click
+                self.game_state.player.mouse_button = 2
+                if self.game_state.player.inventory.hotbar_item is not None:
+                    if self.game_state.player.inventory.hotbar_item.name == 'Crafting Table': #Crafting Key
+                        self.request_screen(ScreenID.CRAFTING)
+                    elif self.game_state.player.inventory.hotbar_item.name == 'Furnace': #Smelting Key
+                        self.request_screen(ScreenID.SMELTING)
+                    elif self.game_state.player.inventory.hotbar_item.name == 'Enchanting Table': #Enchanting Key
+                        self.request_screen(ScreenID.ENCHANTING)
+                    elif self.game_state.player.inventory.hotbar_item.name == 'Compressor': #Compressing Key
+                        self.request_screen(ScreenID.COMPRESSING)
+                    elif self.game_state.player.inventory.hotbar_item.name == "Grindstone": #Repairing and Disenchanting Key
+                        self.request_screen(ScreenID.GRINDSTONE)
+                    elif self.game_state.player.inventory.hotbar_item.name == "Bucket": #Picking up liquids
+                        self.game_state.player.pick_up_liquid()
+                    elif self.game_state.player.inventory.hotbar_item.name == "Water Bucket" or \
+                            self.game_state.player.inventory.hotbar_item.name == "Lava Bucket":  #Placing liquids
+                        self.game_state.player.place_liquid()
+                    else:
+                        self.game_state.player.place_tile()
+
+            elif pygame.mouse.get_pressed(3)[0]:
+                self.game_state.player.mouse_button = 1
+                self.game_state.player.isBreaking = True
+
+        if event.type == pygame.MOUSEBUTTONUP:
+            if self.game_state.player.mouse_button == 1:
+                self.game_state.player.breaking_time = 0
+                self.game_state.player.isBreaking = False
 
         return
 
@@ -147,15 +138,16 @@ class GameScreen(GameRunningScreen):
             for message in self.game_state.notifications.drain():
                 self.ui_state.console.print(message)
 
+        self.ui_state.console.update(fps)
+
 
     def render(self, world_map: pygame.Surface, fps: float, frame_count: int) -> None:
-
 
         if self.game_state.player.dimension == "Underground" and not self.game_state.world.is_underground_generated:
             self.request_screen(ScreenID.UNDERGROUND_GENERATING)
             return
 
-        if not self.ui_state.console.isTyping:
+        if not self.ui_state.console.is_typing:
 
             if self.game_state.player.dead: # kill player
                 self.request_screen(ScreenID.DEATH)
@@ -165,15 +157,6 @@ class GameScreen(GameRunningScreen):
                 self.game_state.player.breaking(fps)
 
             self.game_state.player.move()  # Move self.game_state.player
-
-        else:
-
-            # handle screen up/down arrow movements
-            keys = pygame.key.get_pressed()
-            if keys[pygame.K_UP]: # scroll up
-                self.ui_state.console.scroll_up()
-            elif keys[pygame.K_DOWN]: # scroll down
-                self.ui_state.console.scroll_down()
 
         self.display.fill((0, 0, 0))  # Fill world_map border black
         world_map.fill(self.game_state.background)  # Fill world_map background colour
@@ -204,7 +187,7 @@ class GameScreen(GameRunningScreen):
             if isinstance(advancement, GodGearAdvancement):
                 self.game_state.timer.running = False
         
-        self.ui_state.console.render(world_map) #Render Text self.ui_state.console
+        self.ui_state.console.render(world_map, self.context) #Render Text self.ui_state.console
 
         # general rendering
         self.display.blit(world_map, (0, 0))  # Render map to display
