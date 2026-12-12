@@ -341,14 +341,17 @@ def test_dimensionoverworld_enters_overworld(commands: Commands) -> None:
     ("/dimensionoverworld", "Nether"),
 ])
 def test_dimension_change_requires_nearby_portal(commands: Commands, command: str, dimension: str) -> None:
-    """ Prevent travel when the player stands on the portal boundary. """
+    """
+        Prevent travel when the player stands on the portal boundary, and error message
+        only is sent once to the notifications buffer if repeated more than 1 time
+    """
     state = commands.game_state
     state.player.dimension = dimension
     state.player.x, state.player.y = 3, 4 + 10 / 16
     state.world.bound_overworld_portal.append(bounds(3, 4, 10 / 16))
     state.world.bound_nether_portal.append(bounds(3, 4, 10 / 16))
 
-    commands.handle(1, command)
+    commands.handle(3, command)
 
     assert state.notifications.drain() == ["You are not at a nether portal"]
     assert state.player.dimension == dimension
