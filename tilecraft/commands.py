@@ -32,49 +32,55 @@ class Commands:
 
             # Loot Village Hay
             if text == "/lootvillagehay":
+
                 if self.game_state.player.dimension != "Overworld":
                     self.notifications.print("You are not in the overworld")
                     return None
+
                 if self.game_state.player.inventory.hotbar_item is None:
                     self.notifications.print("Require Stone Hoe")
                     return None
+
                 if self.game_state.player.inventory.hotbar_item.name != "Stone Hoe":
                     self.notifications.print("Require Stone Hoe")
                     return None
-                for j in range(len(self.game_state.world.bound_village)):
-                    if (self.game_state.world.bound_village[j][0][0] < self.game_state.player.x < self.game_state.world.bound_village[j][0][2]) and (
-                            self.game_state.world.bound_village[j][1][0] < self.game_state.player.y < self.game_state.world.bound_village[j][1][2]):
+
+                for bound_village in self.game_state.world.bound_village:
+                    if (bound_village[0][0] < self.game_state.player.x < bound_village[0][2] and
+                        bound_village[1][0] < self.game_state.player.y < bound_village[1][2]):
                         hay = self.game_state.rng.next_random(25, 45)
                         self.game_state.player.inventory.add(Item.new("Hay Bale", hay))
-                        self.notifications.print("+" + str(hay) + " Hay Bale")
-                        actualX = self.game_state.world.bound_village[j][0][1]
-                        actualY = self.game_state.world.bound_village[j][1][1]
+                        self.notifications.print(f"+{hay} Hay Bale")
+                        actualX = bound_village[0][1]
+                        actualY = bound_village[1][1]
                         self.game_state.world.empty_vil1.append([actualX, actualY])
-                        self.game_state.world.bound_village.remove(self.game_state.world.bound_village[j])
+                        self.game_state.world.bound_village.remove(bound_village)
                         try_set_empty_village(self.game_state.world, actualX, actualY)
                         return None
-                else:
-                    self.notifications.print("You are not at a village")
+
+                self.notifications.print("You are not at a village")
 
             # Loot Village Beds
             elif text == "/lootvillagebeds":
+
                 if self.game_state.player.dimension != "Overworld":
                     self.notifications.print("You are not in the overworld")
                     return None
-                for j in range(len(self.game_state.world.bound_village2)):
-                    if (self.game_state.world.bound_village2[j][0][0] < self.game_state.player.x < self.game_state.world.bound_village2[j][0][2]) and (
-                            self.game_state.world.bound_village2[j][1][0] < self.game_state.player.y < self.game_state.world.bound_village2[j][1][2]):
+
+                for bound_village in self.game_state.world.bound_village2:
+                    if (bound_village[0][0] < self.game_state.player.x < bound_village[0][2] and
+                        bound_village[1][0] < self.game_state.player.y < bound_village[1][2]):
                         beds = self.game_state.rng.next_random(2, 7)
                         self.game_state.player.inventory.add(Item.new("Bed", beds))
                         self.notifications.print("+" + str(beds) + " Beds")
-                        actualX = self.game_state.world.bound_village2[j][0][1]
-                        actualY = self.game_state.world.bound_village2[j][1][1]
+                        actualX = bound_village[0][1]
+                        actualY = bound_village[1][1]
                         self.game_state.world.empty_vil2.append([actualX, actualY])
-                        self.game_state.world.bound_village2.remove(self.game_state.world.bound_village2[j])
+                        self.game_state.world.bound_village2.remove(bound_village)
                         try_set_empty_village(self.game_state.world, actualX, actualY)
                         return None
-                else:
-                    self.notifications.print("You are not at a village")
+
+                self.notifications.print("You are not at a village")
 
             # Loot Village Blacksmith
             elif text == "/lootvillageblacksmith":
