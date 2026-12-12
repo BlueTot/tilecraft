@@ -100,9 +100,24 @@ def village(commands: Commands) -> TilecraftWorld:
     return world
 
 
-##################################
-#             TESTS              #
-##################################
+VILLAGE_COMMANDS = ["/lootvillagehay", "/lootvillagebeds", "/lootvillageblacksmith", "/lootvillagelibrary"]
+
+
+@pytest.fixture
+def ruined_portal(commands: Commands) -> TilecraftWorld:
+    """ Place the player at an unlooted portal that needs three more obsidian. """
+    state = commands.game_state
+    state.player.x, state.player.y = 4, 8
+    world = state.world
+    world.bound_ruined_portal.append(bounds(4, 8))
+    world.bound_ruined_portal2.append(bounds(4, 8))
+    world.obsidian_counts.append(7)
+    return world
+
+
+#################################################
+#             GENERAL COMMAND TESTS             #
+#################################################
 
 
 @pytest.mark.parametrize("times", [0, 17])
@@ -119,7 +134,9 @@ def test_handle_repeats_unknown_command(commands: Commands, times: int) -> None:
     assert commands.game_state.notifications.drain() == ["Invalid Function"] * times
 
 
-VILLAGE_COMMANDS = ["/lootvillagehay", "/lootvillagebeds", "/lootvillageblacksmith", "/lootvillagelibrary"]
+#################################################
+#             VILLAGE COMMAND TESTS             #
+#################################################
 
 
 def test_lootvillagehay_with_stone_hoe(commands: Commands, village: TilecraftWorld, rng: Mock) -> None:
@@ -245,6 +262,11 @@ def test_lootvillage_marks_fully_looted_village_empty(commands: Commands, villag
     assert village.empty_vil_total == [[4, 8]]
 
 
+#################################################
+#             GO TO DIMENSION TESTS             #
+#################################################
+
+
 def test_dimensionnether_enters_nether(commands: Commands) -> None:
     """ Scale the player's position and create the return portal at the scaled portal centre. """
     state = commands.game_state
@@ -316,6 +338,11 @@ def test_dimension_change_requires_correct_dimension(commands: Commands, command
     state.world.generateNether.assert_not_called()
 
 
+#################################################
+#             BASTION COMMAND TESTS             #
+#################################################
+
+
 def test_lootbastion_awards_pigstep_disc(commands: Commands) -> None:
     """ Deplete the bastion on the first iteration and prevent a second reward. """
     state = commands.game_state
@@ -356,16 +383,9 @@ def test_lootbastion_requires_nearby_bastion(commands: Commands) -> None:
     assert not any(state.player.inventory.items)
 
 
-@pytest.fixture
-def ruined_portal(commands: Commands) -> TilecraftWorld:
-    """ Place the player at an unlooted portal that needs three more obsidian. """
-    state = commands.game_state
-    state.player.x, state.player.y = 4, 8
-    world = state.world
-    world.bound_ruined_portal.append(bounds(4, 8))
-    world.bound_ruined_portal2.append(bounds(4, 8))
-    world.obsidian_counts.append(7)
-    return world
+#######################################################
+#             RUINED PORTAL COMMAND TESTS             #
+#######################################################
 
 
 @pytest.mark.parametrize("optional", [False, True], ids=["guaranteed-only", "all-drops"])
@@ -490,6 +510,11 @@ def test_ruined_portal_marks_both_actions_complete(
     commands.handle(1, second)
 
     assert ruined_portal.empty_ruined_portal_total == [[4, 8]]
+
+
+###############################################
+#             CHEAT COMMAND TESTS             #
+###############################################
 
 
 def test_table_lists_all_items(commands: Commands) -> None:
