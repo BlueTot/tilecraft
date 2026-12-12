@@ -97,7 +97,7 @@ class Commands:
 
                 beds = self.game_state.rng.next_random(2, 7)
                 self.game_state.player.inventory.add(Item.new("Bed", beds))
-                self.notifications.print("+" + str(beds) + " Beds")
+                self.notifications.print(f"+{beds} Beds")
                 actual_x = bound_village[0][1]
                 actual_y = bound_village[1][1]
                 self.game_state.world.empty_vil2.append([actual_x, actual_y])
@@ -204,46 +204,58 @@ class Commands:
 
             # Enter Nether Dimension
             elif text == "/dimensionnether":
-                for j in range(len(self.game_state.world.bound_overworld_portal)):
-                    if (self.game_state.world.bound_overworld_portal[j][0][0] < self.game_state.player.x < self.game_state.world.bound_overworld_portal[j][0][2]) and (
-                            self.game_state.world.bound_overworld_portal[j][1][0] < self.game_state.player.y < self.game_state.world.bound_overworld_portal[j][1][2]) and self.game_state.player.dimension == 'Overworld':
-                        self.game_state.player.dimension = 'Nether'
-                        self.notifications.print("Entering Nether Dimension...")
-                        actualX = self.game_state.world.bound_overworld_portal[j][0][1]
-                        actualY = self.game_state.world.bound_overworld_portal[j][1][1]
-                        self.game_state.background = (255, 153, 153)
-                        self.game_state.player.x /= 8
-                        self.game_state.player.y /= 8
-                        self.game_state.world.generateNether(self.game_state.player.x, self.game_state.player.y)
-                        if actualX / 8 not in self.game_state.world.nether_portal or actualY / 8 not in self.game_state.world.nether_portal:
-                            # Generating Nether Portal coordinates (IN NETHER) and bounding box
-                            self.game_state.world.nether_portal.append([actualX / 8, actualY / 8])
-                            self.game_state.world.bound_nether_portal.append([
-                                [actualX / 8 - 10 / 16, actualX / 8, actualX / 8 + 10 / 16],
-                                [actualY / 8 - 10 / 16, actualY / 8, actualY / 8 + 10 / 16]
-                            ])
-                        return None
-                else:
+
+                if self.game_state.player.dimension != "Overworld":
+                    self.notifications.print("You are already in the nether")
+                    return None
+
+                bound_portal = self.__locate_structure(
+                    self.game_state.world.bound_overworld_portal,
+                    (self.game_state.player.x, self.game_state.player.y)
+                )
+                if bound_portal is None:
                     self.notifications.print("You are not at a nether portal")
+                    return None
+
+                self.game_state.player.dimension = "Nether"
+                self.notifications.print("Entering Nether Dimension...")
+                actualX = bound_portal[0][1]
+                actualY = bound_portal[1][1]
+                self.game_state.background = (255, 153, 153)
+                self.game_state.player.x /= 8
+                self.game_state.player.y /= 8
+                self.game_state.world.generateNether(self.game_state.player.x, self.game_state.player.y)
+
+                if actualX / 8 not in self.game_state.world.nether_portal or actualY / 8 not in self.game_state.world.nether_portal:
+                    # Generating Nether Portal coordinates (IN NETHER) and bounding box
+                    self.game_state.world.nether_portal.append([actualX / 8, actualY / 8])
+                    self.game_state.world.bound_nether_portal.append([
+                        [actualX / 8 - 10 / 16, actualX / 8, actualX / 8 + 10 / 16],
+                        [actualY / 8 - 10 / 16, actualY / 8, actualY / 8 + 10 / 16]
+                    ])
+                return None
 
             # Enter Overworld Dimension
             elif text == "/dimensionoverworld":
-                if self.game_state.player.dimension != 'Nether':
+
+                if self.game_state.player.dimension != "Nether":
                     self.notifications.print("You are already in the overworld")
                     return None
-                for j in range(len(self.game_state.world.bound_nether_portal)):
-                    if (self.game_state.world.bound_nether_portal[j][0][0] < self.game_state.player.x < self.game_state.world.bound_nether_portal[j][0][2]) and (
-                            self.game_state.world.bound_nether_portal[j][1][0] < self.game_state.player.y < self.game_state.world.bound_nether_portal[j][1][2]):
-                        self.game_state.player.dimension = 'Overworld'
-                        self.notifications.print("Entering Overworld Dimension...")
-                        actualX = self.game_state.world.bound_nether_portal[j][0][1]
-                        actualY = self.game_state.world.bound_nether_portal[j][1][1]
-                        self.game_state.background = (255, 255, 255)
-                        self.game_state.player.x *= 8
-                        self.game_state.player.y *= 8
-                        return None
-                else:
+
+                bound_portal = self.__locate_structure(
+                    self.game_state.world.bound_nether_portal,
+                    (self.game_state.player.x, self.game_state.player.y)
+                )
+                if bound_portal is None:
                     self.notifications.print("You are not at a nether portal")
+                    return None
+
+                self.game_state.player.dimension = "Overworld"
+                self.notifications.print("Entering Overworld Dimension...")
+                self.game_state.background = (255, 255, 255)
+                self.game_state.player.x *= 8
+                self.game_state.player.y *= 8
+                return None
 
             # Loot Bastion
             elif text == "/lootbastion":

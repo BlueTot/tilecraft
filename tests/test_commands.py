@@ -339,7 +339,7 @@ def test_dimension_change_requires_nearby_portal(commands: Commands, command: st
 
 
 @pytest.mark.parametrize(("command", "dimension", "message"), [
-    ("/dimensionnether", "Nether", "You are not at a nether portal"),
+    ("/dimensionnether", "Nether", "You are already in the nether"),
     ("/dimensionoverworld", "Overworld", "You are already in the overworld"),
 ])
 def test_dimension_change_requires_correct_dimension(commands: Commands, command: str, dimension: str, message: str) -> None:
