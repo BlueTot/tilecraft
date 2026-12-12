@@ -107,89 +107,100 @@ class Commands:
 
             # Loot Village Blacksmith
             elif text == "/lootvillageblacksmith":
+
                 if self.game_state.player.dimension != "Overworld":
                     self.notifications.print("You are not in the overworld")
                     return None
-                for j in range(len(self.game_state.world.bound_village3)):
-                    if (self.game_state.world.bound_village3[j][0][0] < self.game_state.player.x < self.game_state.world.bound_village3[j][0][2]) and (self.game_state.world.bound_village3[j][1][0] < self.game_state.player.y < self.game_state.world.bound_village3[j][1][2]):
 
-                        # GENERATE IRON VALUES
-                        for k in range(5):
-                            if k == 1 or k == 2 or k == 3:
-                                bool_blacksmith_iron = True
-                                break
-                            else:
-                                bool_blacksmith_iron = False
-                        if bool_blacksmith_iron:
-                            blacksmith_iron = self.game_state.rng.next_random(1, 7)
-                        else:
-                            blacksmith_iron = 0
-
-                        # GENERATE DIAMOND VALUES
-                        for k in range(10):
-                            if k == 1 or k == 2 or k == 3 or k == 4:
-                                bool_blacksmith_diamond = True
-                                break
-                            else:
-                                bool_blacksmith_diamond = False
-                        if bool_blacksmith_diamond:
-                            blacksmith_diamond = self.game_state.rng.next_random(1, 5)
-                        else:
-                            blacksmith_diamond = 0
-
-                        # GENERATE BREAD VALUES
-                        for k in range(3):
-                            if k == 1 or k == 2:
-                                bool_blacksmith_bread = True
-                                break
-                            else:
-                                bool_blacksmith_bread = False
-                        if bool_blacksmith_bread:
-                            blacksmith_bread = self.game_state.rng.next_random(1, 14)
-                        else:
-                            blacksmith_bread = 0
-
-                        # UPDATE AND PRINT INVENTORY VALUES
-                        if blacksmith_iron > 0:
-                            self.notifications.print(f"+{blacksmith_iron} Iron Ingot")
-                            self.game_state.player.inventory.add(Item.new("Iron Ingot", blacksmith_iron))
-                        if blacksmith_diamond > 0:
-                            self.notifications.print(f"+{blacksmith_diamond} Diamond")
-                            self.game_state.player.inventory.add(Item.new("Diamond", blacksmith_diamond))
-                        if blacksmith_bread > 0:
-                            self.notifications.print(f"+{blacksmith_bread} Bread")
-                            self.game_state.player.inventory.add(Item.new("Bread", blacksmith_bread))
-
-                        actualX = self.game_state.world.bound_village3[j][0][1]
-                        actualY = self.game_state.world.bound_village3[j][1][1]
-                        self.game_state.world.empty_vil3.append([actualX, actualY])
-                        self.game_state.world.bound_village3.remove(self.game_state.world.bound_village3[j])
-                        try_set_empty_village(self.game_state.world, actualX, actualY)
-                        return None
-                else:
+                bound_village = self.__locate_structure(
+                    self.game_state.world.bound_village3,
+                    (self.game_state.player.x, self.game_state.player.y)
+                )
+                if bound_village is None:
                     self.notifications.print("You are not at a village")
+                    return None
+
+                # GENERATE IRON VALUES
+                for k in range(5):
+                    if k == 1 or k == 2 or k == 3:
+                        bool_blacksmith_iron = True
+                        break
+                    else:
+                        bool_blacksmith_iron = False
+                if bool_blacksmith_iron:
+                    blacksmith_iron = self.game_state.rng.next_random(1, 7)
+                else:
+                    blacksmith_iron = 0
+
+                # GENERATE DIAMOND VALUES
+                for k in range(10):
+                    if k == 1 or k == 2 or k == 3 or k == 4:
+                        bool_blacksmith_diamond = True
+                        break
+                    else:
+                        bool_blacksmith_diamond = False
+                if bool_blacksmith_diamond:
+                    blacksmith_diamond = self.game_state.rng.next_random(1, 5)
+                else:
+                    blacksmith_diamond = 0
+
+                # GENERATE BREAD VALUES
+                for k in range(3):
+                    if k == 1 or k == 2:
+                        bool_blacksmith_bread = True
+                        break
+                    else:
+                        bool_blacksmith_bread = False
+                if bool_blacksmith_bread:
+                    blacksmith_bread = self.game_state.rng.next_random(1, 14)
+                else:
+                    blacksmith_bread = 0
+
+                # UPDATE AND PRINT INVENTORY VALUES
+                if blacksmith_iron > 0:
+                    self.notifications.print(f"+{blacksmith_iron} Iron Ingot")
+                    self.game_state.player.inventory.add(Item.new("Iron Ingot", blacksmith_iron))
+                if blacksmith_diamond > 0:
+                    self.notifications.print(f"+{blacksmith_diamond} Diamond")
+                    self.game_state.player.inventory.add(Item.new("Diamond", blacksmith_diamond))
+                if blacksmith_bread > 0:
+                    self.notifications.print(f"+{blacksmith_bread} Bread")
+                    self.game_state.player.inventory.add(Item.new("Bread", blacksmith_bread))
+
+                actual_x = bound_village[0][1]
+                actual_y = bound_village[1][1]
+                self.game_state.world.empty_vil3.append([actual_x, actual_y])
+                self.game_state.world.bound_village3.remove(bound_village)
+                try_set_empty_village(self.game_state.world, actual_x, actual_y)
+                return None
 
             # Loot Village Library
             elif text == "/lootvillagelibrary":
+
                 if self.game_state.player.dimension != "Overworld":
                     self.notifications.print("You are not in the overworld")
                     return None
-                for j in range(len(self.game_state.world.bound_village4)):
-                    if (self.game_state.world.bound_village4[j][0][0] < self.game_state.player.x < self.game_state.world.bound_village4[j][0][2]) and (self.game_state.world.bound_village4[j][1][0] < self.game_state.player.y < self.game_state.world.bound_village4[j][1][2]):
-                        library_bookshelf = self.game_state.rng.next_random(1, 3)
-                        library_books = self.game_state.rng.next_random(7, 14)
-                        self.notifications.print(f"+{library_bookshelf} Bookshelf")
-                        self.notifications.print(f"+{library_books} Books")
-                        self.game_state.player.inventory.add(Item.new("Bookshelf", library_bookshelf))
-                        self.game_state.player.inventory.add(Item.new("Book", library_books))
-                        actualX = self.game_state.world.bound_village4[j][0][1]
-                        actualY = self.game_state.world.bound_village4[j][1][1]
-                        self.game_state.world.empty_vil4.append([actualX, actualY])
-                        self.game_state.world.bound_village4.remove(self.game_state.world.bound_village4[j])
-                        try_set_empty_village(self.game_state.world, actualX, actualY)
-                        return None
-                else:
+
+                bound_village = self.__locate_structure(
+                    self.game_state.world.bound_village4,
+                    (self.game_state.player.x, self.game_state.player.y)
+                )
+                if bound_village is None:
                     self.notifications.print("You are not at a village")
+                    return None
+
+                library_bookshelf = self.game_state.rng.next_random(1, 3)
+                library_books = self.game_state.rng.next_random(7, 14)
+                self.notifications.print(f"+{library_bookshelf} Bookshelf")
+                self.notifications.print(f"+{library_books} Books")
+                self.game_state.player.inventory.add(Item.new("Bookshelf", library_bookshelf))
+                self.game_state.player.inventory.add(Item.new("Book", library_books))
+                actual_x = bound_village[0][1]
+                actual_y = bound_village[1][1]
+                self.game_state.world.empty_vil4.append([actual_x, actual_y])
+                self.game_state.world.bound_village4.remove(bound_village)
+                try_set_empty_village(self.game_state.world, actual_x, actual_y)
+                return None
 
             # Enter Nether Dimension
             elif text == "/dimensionnether":

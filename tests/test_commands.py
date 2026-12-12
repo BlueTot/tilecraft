@@ -245,7 +245,7 @@ def test_lootvillage_requires_nearby_village(commands: Commands, village: Tilecr
     rng.next_random.assert_not_called()
 
 
-@pytest.mark.parametrize("command", ["/lootvillagehay", "/lootvillagebeds"])
+@pytest.mark.parametrize("command", VILLAGE_COMMANDS)
 def test_lootvillage_stops_repeating_when_not_at_village(
     commands: Commands, village: TilecraftWorld, rng: Mock, command: str
 ) -> None:
