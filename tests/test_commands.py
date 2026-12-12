@@ -1,3 +1,4 @@
+from typing import Optional
 from unittest.mock import Mock, call, create_autospec
 
 import pytest
@@ -157,7 +158,7 @@ def test_lootvillagehay_with_stone_hoe(commands: Commands, village: TilecraftWor
 
 
 @pytest.mark.parametrize("held", [None, Item.new("Iron Pickaxe", 1)])
-def test_lootvillagehay_requires_stone_hoe(commands: Commands, village: TilecraftWorld, rng: Mock, held) -> None:
+def test_lootvillagehay_requires_stone_hoe(commands: Commands, village: TilecraftWorld, rng: Mock, held: Optional[Item]) -> None:
     """ Require a selected Stone Hoe even if one is stored elsewhere. """
     state = commands.game_state
     state.player.inventory.add(Item.new("Stone Hoe", 1))
