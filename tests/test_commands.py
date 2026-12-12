@@ -227,15 +227,21 @@ def test_lootvillage_requires_nearby_village(commands: Commands, village: Tilecr
     rng.next_random.assert_not_called()
 
 
-def test_lootvillage_marks_fully_looted_village_empty(commands: Commands, village: TilecraftWorld) -> None:
-    """ Mark the village empty only after all four resources have been collected. """
+@pytest.mark.parametrize("last", VILLAGE_COMMANDS)
+def test_lootvillage_marks_fully_looted_village_empty(commands: Commands, village: TilecraftWorld, last: str) -> None:
+    """ Require all four resources from the same village, regardless of which is looted last. """
     commands.game_state.player.inventory.hotbar_item = Item.new("Stone Hoe", 1)
+    village.empty_vil1.append([20, 30])
+    village.empty_vil2.append([20, 30])
+    village.empty_vil3.append([20, 30])
     village.empty_vil4.append([20, 30])
 
     for command in VILLAGE_COMMANDS:
-        assert village.empty_vil_total == []
-        commands.handle(1, command)
+        if command != last:
+            commands.handle(1, command)
 
+    assert village.empty_vil_total == []
+    commands.handle(1, last)
     assert village.empty_vil_total == [[4, 8]]
 
 
