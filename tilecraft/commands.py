@@ -8,6 +8,9 @@ from tilecraft.music_player import MusicPlayer
 from tilecraft.world import TilecraftWorld
 
 
+BoundingBox = list[list[float]]
+
+
 class Commands:
     """
         Handles all command line calls from the user, implements CommandHandler.
@@ -16,6 +19,20 @@ class Commands:
         self.game_state = game_state
         self.notifications = notifications
         self.music_player = music_player
+
+
+    def __locate_structure(self, structures: list[BoundingBox], player_coords: tuple[float, float]) -> Optional[BoundingBox]:
+        """
+            Locates the first structure in a list of structures, where the player's coordinate is within
+            the structure's bounding box. Returns None if there are no matches.
+        """
+        x, y = player_coords
+
+        for structure in structures:
+            (min_x, _, max_x), (min_y, _, max_y) = structure
+            if min_x < x < max_x and min_y < y < max_y:
+                return structure
+        return None
 
 
     def handle(self, times: int, text: str) -> Optional[InputRequest]:
@@ -45,20 +62,23 @@ class Commands:
                     self.notifications.print("Require Stone Hoe")
                     return None
 
-                for bound_village in self.game_state.world.bound_village:
-                    if (bound_village[0][0] < self.game_state.player.x < bound_village[0][2] and
-                        bound_village[1][0] < self.game_state.player.y < bound_village[1][2]):
-                        hay = self.game_state.rng.next_random(25, 45)
-                        self.game_state.player.inventory.add(Item.new("Hay Bale", hay))
-                        self.notifications.print(f"+{hay} Hay Bale")
-                        actualX = bound_village[0][1]
-                        actualY = bound_village[1][1]
-                        self.game_state.world.empty_vil1.append([actualX, actualY])
-                        self.game_state.world.bound_village.remove(bound_village)
-                        try_set_empty_village(self.game_state.world, actualX, actualY)
-                        return None
+                bound_village = self.__locate_structure(
+                    self.game_state.world.bound_village,
+                    (self.game_state.player.x, self.game_state.player.y)
+                )
+                if bound_village is None:
+                    self.notifications.print("You are not at a village")
+                    return None
 
-                self.notifications.print("You are not at a village")
+                hay = self.game_state.rng.next_random(25, 45)
+                self.game_state.player.inventory.add(Item.new("Hay Bale", hay))
+                self.notifications.print(f"+{hay} Hay Bale")
+                actual_x = bound_village[0][1]
+                actual_y = bound_village[1][1]
+                self.game_state.world.empty_vil1.append([actual_x, actual_y])
+                self.game_state.world.bound_village.remove(bound_village)
+                try_set_empty_village(self.game_state.world, actual_x, actual_y)
+                return None
 
             # Loot Village Beds
             elif text == "/lootvillagebeds":
@@ -67,20 +87,23 @@ class Commands:
                     self.notifications.print("You are not in the overworld")
                     return None
 
-                for bound_village in self.game_state.world.bound_village2:
-                    if (bound_village[0][0] < self.game_state.player.x < bound_village[0][2] and
-                        bound_village[1][0] < self.game_state.player.y < bound_village[1][2]):
-                        beds = self.game_state.rng.next_random(2, 7)
-                        self.game_state.player.inventory.add(Item.new("Bed", beds))
-                        self.notifications.print("+" + str(beds) + " Beds")
-                        actualX = bound_village[0][1]
-                        actualY = bound_village[1][1]
-                        self.game_state.world.empty_vil2.append([actualX, actualY])
-                        self.game_state.world.bound_village2.remove(bound_village)
-                        try_set_empty_village(self.game_state.world, actualX, actualY)
-                        return None
+                bound_village = self.__locate_structure(
+                    self.game_state.world.bound_village2,
+                    (self.game_state.player.x, self.game_state.player.y)
+                )
+                if bound_village is None:
+                    self.notifications.print("You are not at a village")
+                    return None
 
-                self.notifications.print("You are not at a village")
+                beds = self.game_state.rng.next_random(2, 7)
+                self.game_state.player.inventory.add(Item.new("Bed", beds))
+                self.notifications.print("+" + str(beds) + " Beds")
+                actual_x = bound_village[0][1]
+                actual_y = bound_village[1][1]
+                self.game_state.world.empty_vil2.append([actual_x, actual_y])
+                self.game_state.world.bound_village2.remove(bound_village)
+                try_set_empty_village(self.game_state.world, actual_x, actual_y)
+                return None
 
             # Loot Village Blacksmith
             elif text == "/lootvillageblacksmith":
@@ -408,7 +431,7 @@ class Commands:
         experience(self.notifications, self.game_state.player.experience, text)
 
 
-def try_set_empty_village(world: TilecraftWorld, actualX: int, actualY: int) -> None:
+def try_set_empty_village(world: TilecraftWorld, actualX: float, actualY: float) -> None:
     """
         Try to mark a villge structure as empty
         actualX, actualY are the coordinates of the village
@@ -436,7 +459,7 @@ def try_set_empty_village(world: TilecraftWorld, actualX: int, actualY: int) -> 
         world.empty_vil_total.append([actualX, actualY])
 
 
-def try_set_empty_ruined_portal(world: TilecraftWorld, actualX: int, actualY: int) -> None:
+def try_set_empty_ruined_portal(world: TilecraftWorld, actualX: float, actualY: float) -> None:
     """
         Try to mark a ruined portal structure as empty
         actualX, actualY are the coordinates of the ruined portal

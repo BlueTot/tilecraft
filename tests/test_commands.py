@@ -245,6 +245,23 @@ def test_lootvillage_requires_nearby_village(commands: Commands, village: Tilecr
     rng.next_random.assert_not_called()
 
 
+@pytest.mark.parametrize("command", ["/lootvillagehay", "/lootvillagebeds"])
+def test_lootvillage_stops_repeating_when_not_at_village(
+    commands: Commands, village: TilecraftWorld, rng: Mock, command: str
+) -> None:
+    """ Stop after the first failed attempt when the player is outside the village. """
+    state = commands.game_state
+    state.player.x = 5
+    state.player.inventory.hotbar_item = Item.new("Stone Hoe", 1)
+    items_before = list(state.player.inventory.items)
+
+    commands.handle(3, command)
+
+    assert state.notifications.drain() == ["You are not at a village"]
+    assert list(state.player.inventory.items) == items_before
+    rng.next_random.assert_not_called()
+
+
 @pytest.mark.parametrize("last", VILLAGE_COMMANDS)
 def test_lootvillage_marks_fully_looted_village_empty(commands: Commands, village: TilecraftWorld, last: str) -> None:
     """ Require all four resources from the same village, regardless of which is looted last. """
