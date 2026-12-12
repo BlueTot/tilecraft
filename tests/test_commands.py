@@ -7,10 +7,11 @@ from tilecraft.commands import Commands
 from tilecraft.constants import RandomNumberGenerator
 from tilecraft.game_state import GameState, SpeedrunTimer
 from tilecraft.inventory import Inventory
-from tilecraft.items import Item
+from tilecraft.items import ITEM_TYPES, Enchantment, Item
 from tilecraft.music_player import MusicPlayer
-from tilecraft.notifications import NotificationsBuffer
+from tilecraft.notifications import InputRequest, NotificationsBuffer
 from tilecraft.player import Player
+from tilecraft.player_info import Experience
 from tilecraft.world import TilecraftWorld
 
 
@@ -63,6 +64,7 @@ def commands(rng: Mock) -> Commands:
         x=0,
         y=0,
         inventory=Inventory(),
+        experience=Experience(),
         advancements_manager=AdvancementsManager(),
     )
     game_state = Mock(
@@ -482,3 +484,84 @@ def test_ruined_portal_marks_both_actions_complete(
     commands.handle(1, second)
 
     assert ruined_portal.empty_ruined_portal_total == [[4, 8]]
+
+
+def test_table_lists_all_items(commands: Commands) -> None:
+    """ List each registered item alongside the code accepted by the give command. """
+    state = commands.game_state
+    state.load = "Cheats"
+
+    assert commands.handle(1, "/table") is None
+
+    header, separator, *rows = state.notifications.drain()
+    assert header == "CODE   ITEM NAME"
+    assert separator == "-" * 25
+    assert rows == [f"{code:<7}{name}" for code, name in enumerate(ITEM_TYPES)]
+
+
+@pytest.mark.parametrize(("command", "expected"), [
+    ("/give", InputRequest.GIVE_ITEM),
+    ("/tp", InputRequest.TELEPORT),
+    ("/enchant", InputRequest.ENCHANT),
+    ("/experience", InputRequest.EXPERIENCE),
+])
+def test_cheat_command_returns_input_request(commands: Commands, command: str, expected: InputRequest) -> None:
+    """ Request the appropriate follow-up input when cheats are enabled. """
+    commands.game_state.load = "Cheats"
+
+    assert commands.handle(2, command) is expected
+    assert commands.game_state.notifications.drain() == []
+
+
+@pytest.mark.parametrize("command", ["/table", "/give", "/tp", "/enchant", "/experience"])
+def test_cheat_command_requires_cheats(commands: Commands, command: str) -> None:
+    """ Reject each cheat command when the cheats datapack is disabled. """
+    assert commands.handle(1, command) is None
+    assert commands.game_state.notifications.drain() == ["REQUIRE CHEATS DATAPACK"]
+
+
+def test_give_adds_requested_item(commands: Commands) -> None:
+    """ Add the requested item and quantity to the player's inventory. """
+    code = list(ITEM_TYPES).index("Dirt")
+
+    commands.give(f"{code}, 5")
+
+    assert Item.new("Dirt", 5) in commands.game_state.player.inventory.items
+
+
+def test_teleport_updates_player_coordinates(commands: Commands) -> None:
+    """ Apply the entered coordinates to the player. """
+    commands.teleport("-12, 34")
+
+    player = commands.game_state.player
+    assert (player.x, player.y) == (-12, 34)
+
+
+def test_enchant_updates_hotbar_item(commands: Commands) -> None:
+    """ Replace the selected tool with its enchanted version. """
+    inventory = commands.game_state.player.inventory
+    tool = Item.new("Iron Pickaxe", 1)
+    inventory.hotbar_item = tool
+
+    commands.enchant("efficiency, 2")
+
+    assert inventory.hotbar_item == tool.add_enchantment(Enchantment("Efficiency", 2))
+
+
+def test_enchant_preserves_item_on_failure(commands: Commands) -> None:
+    """ Keep the original tool when the supplied enchantment level is invalid. """
+    inventory = commands.game_state.player.inventory
+    tool = Item.new("Iron Pickaxe", 1)
+    inventory.hotbar_item = tool
+
+    commands.enchant("efficiency, invalid")
+
+    assert inventory.hotbar_item == tool
+    assert commands.game_state.notifications.drain() == ["Invalid Input"]
+
+
+def test_experience_adds_points(commands: Commands) -> None:
+    """ Award six experience points to bring a new player to level two. """
+    commands.experience("6")
+
+    assert commands.game_state.player.experience.levels == 2
