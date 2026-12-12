@@ -21,18 +21,18 @@ class Commands:
         self.music_player = music_player
 
 
-    def __locate_structure(self, structures: list[BoundingBox], player_coords: tuple[float, float]) -> Optional[BoundingBox]:
+    def __locate_structure(self, structures: list[BoundingBox], player_coords: tuple[float, float]) -> tuple[int, Optional[BoundingBox]]:
         """
             Locates the first structure in a list of structures, where the player's coordinate is within
             the structure's bounding box. Returns None if there are no matches.
         """
         x, y = player_coords
 
-        for structure in structures:
+        for i, structure in enumerate(structures):
             (min_x, _, max_x), (min_y, _, max_y) = structure
             if min_x < x < max_x and min_y < y < max_y:
-                return structure
-        return None
+                return i, structure
+        return -1, None
 
 
     def handle(self, times: int, text: str) -> Optional[InputRequest]:
@@ -62,7 +62,7 @@ class Commands:
                     self.notifications.print("Require Stone Hoe")
                     return None
 
-                bound_village = self.__locate_structure(
+                _, bound_village = self.__locate_structure(
                     self.game_state.world.bound_village,
                     (self.game_state.player.x, self.game_state.player.y)
                 )
@@ -87,7 +87,7 @@ class Commands:
                     self.notifications.print("You are not in the overworld")
                     return None
 
-                bound_village = self.__locate_structure(
+                _, bound_village = self.__locate_structure(
                     self.game_state.world.bound_village2,
                     (self.game_state.player.x, self.game_state.player.y)
                 )
@@ -112,7 +112,7 @@ class Commands:
                     self.notifications.print("You are not in the overworld")
                     return None
 
-                bound_village = self.__locate_structure(
+                _, bound_village = self.__locate_structure(
                     self.game_state.world.bound_village3,
                     (self.game_state.player.x, self.game_state.player.y)
                 )
@@ -181,7 +181,7 @@ class Commands:
                     self.notifications.print("You are not in the overworld")
                     return None
 
-                bound_village = self.__locate_structure(
+                _, bound_village = self.__locate_structure(
                     self.game_state.world.bound_village4,
                     (self.game_state.player.x, self.game_state.player.y)
                 )
@@ -209,7 +209,7 @@ class Commands:
                     self.notifications.print("You are already in the nether")
                     return None
 
-                bound_portal = self.__locate_structure(
+                _, bound_portal = self.__locate_structure(
                     self.game_state.world.bound_overworld_portal,
                     (self.game_state.player.x, self.game_state.player.y)
                 )
@@ -245,7 +245,7 @@ class Commands:
                     self.notifications.print("You are already in the overworld")
                     return None
 
-                bound_portal = self.__locate_structure(
+                _, bound_portal = self.__locate_structure(
                     self.game_state.world.bound_nether_portal,
                     (self.game_state.player.x, self.game_state.player.y)
                 )
@@ -267,7 +267,7 @@ class Commands:
                     self.notifications.print("You are not in the nether")
                     return None
 
-                bound_bastion = self.__locate_structure(
+                _, bound_bastion = self.__locate_structure(
                     self.game_state.world.bound_bastion,
                     (self.game_state.player.x, self.game_state.player.y)
                 )
@@ -313,7 +313,7 @@ class Commands:
                     self.notifications.print("You are not in the overworld")
                     return None
 
-                bound_ruined_portal = self.__locate_structure(
+                _, bound_ruined_portal = self.__locate_structure(
                     self.game_state.world.bound_ruined_portal,
                     (self.game_state.player.x, self.game_state.player.y)
                 )
@@ -352,56 +352,66 @@ class Commands:
                     self.notifications.print("You are not in the overworld")
                     return None
 
-                for j in range(len(self.game_state.world.bound_ruined_portal2)):
-                    if (self.game_state.world.bound_ruined_portal2[j][0][0] < self.game_state.player.x < self.game_state.world.bound_ruined_portal2[j][0][2]) and (
-                            self.game_state.world.bound_ruined_portal2[j][1][0] < self.game_state.player.y < self.game_state.world.bound_ruined_portal2[j][1][2]):
-                        obsidian_num = 10 - self.game_state.world.obsidian_counts[
-                            j]  # Set number of obsidian remaining to complete the portal (max. 5)
-                        flint_and_steel_bool = False
-                        obsidian_bool = False
-
-                        for i in self.game_state.player.inventory.items:
-                            if i is not None:
-                                if i.name == 'Flint and Steel':  # Test for flint and steel
-                                    flint_and_steel_bool = True
-                                    break
-                        if obsidian_num == 0:
-                            obsidian_bool = True
-                        for i in self.game_state.player.inventory.items:
-                            if i is not None:
-                                if i.name == "Obsidian" and i.number >= obsidian_num:  # Test for enough obsidian
-                                    obsidian_index = self.game_state.player.inventory.items.index(i)
-                                    obsidian_bool = True
-                                    break
-
-                        if flint_and_steel_bool and obsidian_bool:
-                            if obsidian_num > 0:
-                                self.game_state.player.inventory.items[obsidian_index] = self.game_state.player.inventory.items[obsidian_index].adjust_number(-obsidian_num)
-                                self.notifications.print(f"-{obsidian_num} Obsidian")
-                                self.notifications.print("Ruined Portal has been completed")
-                            else:
-                                self.notifications.print("Portal is already complete")
-                            actualX = self.game_state.world.bound_ruined_portal2[j][0][1]
-                            actualY = self.game_state.world.bound_ruined_portal2[j][1][1]
-                            self.game_state.world.empty_ruined_portal2.append([actualX, actualY])
-                            self.game_state.world.bound_ruined_portal2.remove(self.game_state.world.bound_ruined_portal2[j])
-                            self.game_state.world.overworld_portal.append([actualX, actualY])
-                            self.game_state.world.bound_overworld_portal.append([[actualX - 10 / 16, actualX, actualX + 10 / 16],
-                                                            [actualY - 10 / 16, actualY, actualY + 10 / 16]])
-                            try_set_empty_ruined_portal(self.game_state.world, actualX, actualY)
-                            break
-                        elif obsidian_bool and not flint_and_steel_bool:
-                            self.notifications.print("Require Flint and Steel")
-                            break
-                        elif flint_and_steel_bool and not obsidian_bool:
-                            self.notifications.print(f"Require {obsidian_num} Obsidian")
-                            break
-                        else:
-                            self.notifications.print(f"Require {obsidian_num} Obsidian")
-                            self.notifications.print("Require Flint and Steel")
-                            break
-                else:
+                j, bound_ruined_portal = self.__locate_structure(
+                    self.game_state.world.bound_ruined_portal2,
+                    (self.game_state.player.x, self.game_state.player.y)
+                )
+                if bound_ruined_portal is None:
                     self.notifications.print("You are not at a ruined portal")
+                    continue
+
+                # Set number of obsidian remaining to complete the portal (max. 5) flint_and_steel_bool = False
+                obsidian_num = 10 - self.game_state.world.obsidian_counts[j]
+                obsidian_bool = False
+                obsidian_index = -1
+
+                flint_and_steel_bool = any(
+                    item.name == "Flint and Steel"
+                    for item in self.game_state.player.inventory.items
+                    if item is not None
+                ) # test for flint and steel
+
+                if obsidian_num == 0:
+                    obsidian_bool = True
+                else:
+                    # test for enough obsidian
+                    for i, item in enumerate(self.game_state.player.inventory.items):
+                        if item is not None and item.name == "Obsidian" and item.number >= obsidian_num:
+                            obsidian_bool = True
+                            obsidian_index = i
+                            break
+
+                if obsidian_bool and not flint_and_steel_bool:
+                    self.notifications.print("Require Flint and Steel")
+                    continue
+
+                if flint_and_steel_bool and not obsidian_bool:
+                    self.notifications.print(f"Require {obsidian_num} Obsidian")
+                    continue
+
+                if not flint_and_steel_bool and not obsidian_bool:
+                    self.notifications.print(f"Require {obsidian_num} Obsidian")
+                    self.notifications.print("Require Flint and Steel")
+                    continue
+                
+                # otherwise, we satisfy both booleans
+                if obsidian_num > 0:
+                    self.game_state.player.inventory.items[obsidian_index] = self.game_state.player.inventory.items[obsidian_index].adjust_number(-obsidian_num)
+                    self.notifications.print(f"-{obsidian_num} Obsidian")
+                    self.notifications.print("Ruined Portal has been completed")
+                else:
+                    self.notifications.print("Portal is already complete")
+
+                actual_x = self.game_state.world.bound_ruined_portal2[j][0][1]
+                actual_y = self.game_state.world.bound_ruined_portal2[j][1][1]
+                self.game_state.world.empty_ruined_portal2.append([actual_x, actual_y])
+                self.game_state.world.bound_ruined_portal2.remove(self.game_state.world.bound_ruined_portal2[j])
+                self.game_state.world.overworld_portal.append([actual_x, actual_y])
+                self.game_state.world.bound_overworld_portal.append([
+                    [actual_x - 10 / 16, actual_x, actual_x + 10 / 16], 
+                    [actual_y - 10 / 16, actual_y, actual_y + 10 / 16]
+                ])
+                try_set_empty_ruined_portal(self.game_state.world, actual_x, actual_y)
 
             # cheats datapack - list items
             elif text == "/table":
