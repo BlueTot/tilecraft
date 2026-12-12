@@ -560,12 +560,40 @@ def test_give_adds_requested_item(commands: Commands) -> None:
     assert Item.new("Dirt", 5) in commands.game_state.player.inventory.items
 
 
+@pytest.mark.parametrize(("code", "message"), [
+    ("invalid", "Invalid Input"),
+    (str(len(ITEM_TYPES)), f"Please enter a number between 0 and {len(ITEM_TYPES) - 1}."),
+])
+def test_give_rejects_invalid_input(commands: Commands, code: str, message: str) -> None:
+    """ Report invalid item codes and preserve the existing inventory. """
+    inventory = commands.game_state.player.inventory
+    inventory.add(Item.new("Dirt", 3))
+    before = inventory.items.copy()
+
+    commands.give(code)
+
+    assert inventory.items == before
+    assert commands.game_state.notifications.drain() == [message]
+
+
 def test_teleport_updates_player_coordinates(commands: Commands) -> None:
     """ Apply the entered coordinates to the player. """
     commands.teleport("-12, 34")
 
     player = commands.game_state.player
     assert (player.x, player.y) == (-12, 34)
+
+
+@pytest.mark.parametrize("coordinates", ["12, invalid", "12 34"])
+def test_teleport_rejects_invalid_coordinates(commands: Commands, coordinates: str) -> None:
+    """ Preserve both coordinates when the second value or separator is invalid. """
+    player = commands.game_state.player
+    player.x, player.y = 7, -9
+
+    commands.teleport(coordinates)
+
+    assert (player.x, player.y) == (7, -9)
+    assert commands.game_state.notifications.drain() == ["Invalid input"]
 
 
 def test_enchant_updates_hotbar_item(commands: Commands) -> None:
@@ -596,3 +624,20 @@ def test_experience_adds_points(commands: Commands) -> None:
     commands.experience("6")
 
     assert commands.game_state.player.experience.levels == 2
+
+
+@pytest.mark.parametrize(("value", "messages"), [
+    ("invalid", ["Invalid Input"]),
+    ("0", []),
+    ("-5", []),
+])
+def test_experience_rejects_invalid_input(commands: Commands, value: str, messages: list[str]) -> None:
+    """ Preserve experience and report only malformed input when no points are awarded. """
+    experience = commands.game_state.player.experience
+    experience.add_points(6)
+    before = experience.levels
+
+    commands.experience(value)
+
+    assert experience.levels == before
+    assert commands.game_state.notifications.drain() == messages
