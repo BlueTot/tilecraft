@@ -302,6 +302,24 @@ def test_dimensionnether_enters_nether(commands: Commands) -> None:
     assert state.notifications.drain() == ["Entering Nether Dimension..."]
 
 
+def test_dimensionnether_reuses_existing_portal(commands: Commands) -> None:
+    """ Re-entering through the same portal should reuse the Nether portal and its bounds. """
+    state = commands.game_state
+    state.player.x, state.player.y = 16, -24
+    state.world.bound_overworld_portal.append(bounds(16, -24, 10 / 16))
+
+    commands.handle(1, "/dimensionnether")
+    assert state.player.dimension == "Nether"
+    commands.handle(1, "/dimensionoverworld")
+    assert state.player.dimension == "Overworld"
+
+    commands.handle(1, "/dimensionnether")
+
+    assert state.player.dimension == "Nether"
+    assert state.world.nether_portal == [[2, -3]]
+    assert state.world.bound_nether_portal == [bounds(2, -3, 10 / 16)]
+
+
 def test_dimensionoverworld_enters_overworld(commands: Commands) -> None:
     """ Restore Overworld coordinates and background when leaving the Nether. """
     state = commands.game_state

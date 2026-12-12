@@ -219,19 +219,22 @@ class Commands:
 
                 self.game_state.player.dimension = "Nether"
                 self.notifications.print("Entering Nether Dimension...")
-                actualX = bound_portal[0][1]
-                actualY = bound_portal[1][1]
+                actual_x = bound_portal[0][1]
+                actual_y = bound_portal[1][1]
                 self.game_state.background = (255, 153, 153)
                 self.game_state.player.x /= 8
                 self.game_state.player.y /= 8
                 self.game_state.world.generateNether(self.game_state.player.x, self.game_state.player.y)
 
-                if actualX / 8 not in self.game_state.world.nether_portal or actualY / 8 not in self.game_state.world.nether_portal:
+                nether_x = actual_x / 8
+                nether_y = actual_y / 8
+
+                if [nether_x, nether_y] not in self.game_state.world.nether_portal:
                     # Generating Nether Portal coordinates (IN NETHER) and bounding box
-                    self.game_state.world.nether_portal.append([actualX / 8, actualY / 8])
+                    self.game_state.world.nether_portal.append([nether_x, nether_y])
                     self.game_state.world.bound_nether_portal.append([
-                        [actualX / 8 - 10 / 16, actualX / 8, actualX / 8 + 10 / 16],
-                        [actualY / 8 - 10 / 16, actualY / 8, actualY / 8 + 10 / 16]
+                        [nether_x - 10 / 16, nether_x, nether_x + 10 / 16],
+                        [nether_y - 10 / 16, nether_y, nether_y + 10 / 16]
                     ])
                 return None
 
