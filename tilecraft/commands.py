@@ -262,41 +262,42 @@ class Commands:
 
             # Loot Bastion
             elif text == "/lootbastion":
+
                 if self.game_state.player.dimension != 'Nether':
                     self.notifications.print("You are not in the nether")
                     return None
-                for j in range(len(self.game_state.world.bound_bastion)):
-                    if (self.game_state.world.bound_bastion[j][0][0] < self.game_state.player.x < self.game_state.world.bound_bastion[j][0][2]) and (
-                            self.game_state.world.bound_bastion[j][1][0] < self.game_state.player.y < self.game_state.world.bound_bastion[j][1][2]):
-                        self.game_state.player.inventory.add(Item.new("Pigstep Disc", 1))
-                        self.notifications.print("+1 Pigstep Disc")
-                        actualX = self.game_state.world.bound_bastion[j][0][1]
-                        actualY = self.game_state.world.bound_bastion[j][1][1]
-                        self.game_state.world.empty_bastion.append([actualX, actualY])
-                        self.game_state.world.bound_bastion.remove(self.game_state.world.bound_bastion[j])
-                        break
-                else:
+
+                bound_bastion = self.__locate_structure(
+                    self.game_state.world.bound_bastion,
+                    (self.game_state.player.x, self.game_state.player.y)
+                )
+                if bound_bastion is None:
                     self.notifications.print("You are not at a bastion.")
+                    return None
+
+                self.game_state.player.inventory.add(Item.new("Pigstep Disc", 1))
+                self.notifications.print("+1 Pigstep Disc")
+                actual_x = bound_bastion[0][1]
+                actual_y = bound_bastion[1][1]
+                self.game_state.world.empty_bastion.append([actual_x, actual_y])
+                self.game_state.world.bound_bastion.remove(bound_bastion)
 
             # Play Pigstep Music Disc
             elif text == "/playpigstep":
 
-                # Declare Variables
-                pigstep_disc_bool = False
-                jukebox_bool = False
+                has_pigstep_disc = any(
+                    item.name == "Pigstep Disc"
+                    for item in self.game_state.player.inventory.items
+                    if item is not None
+                )
 
-                for i in self.game_state.player.inventory.items:
-                    if i is not None:
-                        if i.name == "Pigstep Disc":  # Pigstep Disc
-                            pigstep_disc_bool = True
-                            break
-                for i in self.game_state.player.inventory.items:
-                    if i is not None:
-                        if i.name == "Jukebox":  # Jukebox
-                            jukebox_bool = True
-                            break
+                has_jukebox = any(
+                    item.name == "Jukebox"
+                    for item in self.game_state.player.inventory.items
+                    if item is not None
+                )
 
-                if pigstep_disc_bool and jukebox_bool:  # Play Pigstep
+                if has_pigstep_disc and has_jukebox:  # Play Pigstep
                     self.music_player.play("pigstep.mp3")
                     unlocked = self.game_state.player.advancements_manager.check_music_player()
                     if unlocked:
@@ -307,44 +308,50 @@ class Commands:
 
             # Loot Ruined Portal
             elif text == "/lootruinedportal":
+
                 if self.game_state.player.dimension != "Overworld":
                     self.notifications.print("You are not in the overworld")
                     return None
-                for j in range(len(self.game_state.world.bound_ruined_portal)):
-                    if (self.game_state.world.bound_ruined_portal[j][0][0] < self.game_state.player.x < self.game_state.world.bound_ruined_portal[j][0][2]) and (
-                            self.game_state.world.bound_ruined_portal[j][1][0] < self.game_state.player.y < self.game_state.world.bound_ruined_portal[j][1][2]):
-                        R_iron_val = self.game_state.rng.next_random(2, 7)
-                        R_flint_val = self.game_state.rng.next_random(1, 3)
-                        R_golden_carrot_val = self.game_state.rng.next_random(0, 6)
-                        R_golden_apple_val = self.game_state.rng.next_random(0, 2)
-                        R_obsidian_val = self.game_state.rng.next_random(0, 3)
-                        self.game_state.player.inventory.add(Item.new("Iron Ingot", R_iron_val))  # Add Iron Ingot
-                        self.notifications.print(f"+{R_iron_val} Iron Ingot")
-                        self.game_state.player.inventory.add(Item.new("Flint", R_flint_val))  # Add Flint
-                        self.notifications.print(f"+{R_flint_val} Flint")
-                        if R_golden_carrot_val > 0:  # Add Golden Carrot
-                            self.notifications.print(f"+{R_golden_carrot_val} Golden Carrot")
-                            self.game_state.player.inventory.add(Item.new("Golden Carrot", R_golden_carrot_val))
-                        if R_golden_apple_val > 0:  # Add Golden Apple
-                            self.notifications.print(f"+{R_golden_apple_val} Golden Apple")
-                            self.game_state.player.inventory.add(Item.new("Golden Apple", R_golden_apple_val))
-                        if R_obsidian_val > 0:  # Add Obsidian
-                            self.notifications.print(f"+{R_obsidian_val} Obsidian")
-                            self.game_state.player.inventory.add(Item.new("Obsidian", R_obsidian_val))
-                        actualX = self.game_state.world.bound_ruined_portal[j][0][1]
-                        actualY = self.game_state.world.bound_ruined_portal[j][1][1]
-                        self.game_state.world.empty_ruined_portal1.append([actualX, actualY])
-                        self.game_state.world.bound_ruined_portal.remove(self.game_state.world.bound_ruined_portal[j])
-                        try_set_empty_ruined_portal(self.game_state.world, actualX, actualY)
-                        break
-                else:
+
+                bound_ruined_portal = self.__locate_structure(
+                    self.game_state.world.bound_ruined_portal,
+                    (self.game_state.player.x, self.game_state.player.y)
+                )
+                if bound_ruined_portal is None:
                     self.notifications.print("You are not at a ruined portal")
+                    continue
+
+                R_iron_val = self.game_state.rng.next_random(2, 7)
+                R_flint_val = self.game_state.rng.next_random(1, 3)
+                R_golden_carrot_val = self.game_state.rng.next_random(0, 6)
+                R_golden_apple_val = self.game_state.rng.next_random(0, 2)
+                R_obsidian_val = self.game_state.rng.next_random(0, 3)
+                self.game_state.player.inventory.add(Item.new("Iron Ingot", R_iron_val))  # Add Iron Ingot
+                self.notifications.print(f"+{R_iron_val} Iron Ingot")
+                self.game_state.player.inventory.add(Item.new("Flint", R_flint_val))  # Add Flint
+                self.notifications.print(f"+{R_flint_val} Flint")
+                if R_golden_carrot_val > 0:  # Add Golden Carrot
+                    self.notifications.print(f"+{R_golden_carrot_val} Golden Carrot")
+                    self.game_state.player.inventory.add(Item.new("Golden Carrot", R_golden_carrot_val))
+                if R_golden_apple_val > 0:  # Add Golden Apple
+                    self.notifications.print(f"+{R_golden_apple_val} Golden Apple")
+                    self.game_state.player.inventory.add(Item.new("Golden Apple", R_golden_apple_val))
+                if R_obsidian_val > 0:  # Add Obsidian
+                    self.notifications.print(f"+{R_obsidian_val} Obsidian")
+                    self.game_state.player.inventory.add(Item.new("Obsidian", R_obsidian_val))
+                actualX = bound_ruined_portal[0][1]
+                actualY = bound_ruined_portal[1][1]
+                self.game_state.world.empty_ruined_portal1.append([actualX, actualY])
+                self.game_state.world.bound_ruined_portal.remove(bound_ruined_portal)
+                try_set_empty_ruined_portal(self.game_state.world, actualX, actualY)
 
             # Complete Ruined Portal
             elif text == "/portalcomplete":
+
                 if self.game_state.player.dimension != "Overworld":
                     self.notifications.print("You are not in the overworld")
                     return None
+
                 for j in range(len(self.game_state.world.bound_ruined_portal2)):
                     if (self.game_state.world.bound_ruined_portal2[j][0][0] < self.game_state.player.x < self.game_state.world.bound_ruined_portal2[j][0][2]) and (
                             self.game_state.world.bound_ruined_portal2[j][1][0] < self.game_state.player.y < self.game_state.world.bound_ruined_portal2[j][1][2]):
