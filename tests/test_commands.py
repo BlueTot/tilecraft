@@ -1,4 +1,4 @@
-from unittest.mock import Mock, create_autospec
+from unittest.mock import Mock, call, create_autospec
 
 import pytest
 
@@ -79,19 +79,51 @@ def commands(rng: Mock) -> Commands:
     return Commands(game_state, game_state.notifications, music_player)
 
 
+def bounds(x: int, y: int, radius: float = 10 / 32) -> list[list[float]]:
+    """ Create the two coordinate ranges used to locate a structure. """
+    return [[x - radius, x, x + radius], [y - radius, y, y + radius]]
+
+
+@pytest.fixture
+def village(commands: Commands) -> TilecraftWorld:
+    """ Place the player at a village with all four resources available. """
+    state = commands.game_state
+    state.player.x = 4
+    state.player.y = 8
+    world = state.world
+    world.bound_village.append(bounds(4, 8))
+    world.bound_village2.append(bounds(4, 8))
+    world.bound_village3.append(bounds(4, 8))
+    world.bound_village4.append(bounds(4, 8))
+    return world
+
+
 ##################################
 #             TESTS              #
 ##################################
 
 
-def test_lootvillagehay_with_stone_hoe(commands: Commands, rng: Mock) -> None:
+@pytest.mark.parametrize("times", [0, 17])
+def test_handle_rejects_invalid_repeat_count(commands: Commands, times: int) -> None:
+    """ Reject counts outside the allowed range before processing any command. """
+    assert commands.handle(times, "/unknown") is None
+    assert commands.game_state.notifications.drain() == ["ERROR: Invalid Integer"]
+
+
+@pytest.mark.parametrize("times", [1, 16])
+def test_handle_repeats_unknown_command(commands: Commands, times: int) -> None:
+    """ Report an invalid function for every iteration at both valid limits. """
+    assert commands.handle(times, "/unknown") is None
+    assert commands.game_state.notifications.drain() == ["Invalid Function"] * times
+
+
+VILLAGE_COMMANDS = ["/lootvillagehay", "/lootvillagebeds", "/lootvillageblacksmith", "/lootvillagelibrary"]
+
+
+def test_lootvillagehay_with_stone_hoe(commands: Commands, village: TilecraftWorld, rng: Mock) -> None:
     """ Test that looting hay awards the rolled quantity and only depletes the village's hay. """
     state = commands.game_state
-    state.player.x = 4
-    state.player.y = 8
     state.player.inventory.hotbar_item = Item.new("Stone Hoe", 1)
-    radius = 10 / 32
-    state.world.bound_village.append([[4 - radius, 4, 4 + radius], [8 - radius, 8, 8 + radius]])
     rng.next_random.side_effect = [32]
 
     result = commands.handle(1, "/lootvillagehay")
@@ -100,6 +132,106 @@ def test_lootvillagehay_with_stone_hoe(commands: Commands, rng: Mock) -> None:
     rng.next_random.assert_called_once_with(25, 45)
     assert Item.new("Hay Bale", 32) in state.player.inventory.items
     assert state.notifications.drain() == ["+32 Hay Bale"]
-    assert state.world.bound_village == []
-    assert state.world.empty_vil1 == [[4, 8]]
-    assert state.world.empty_vil_total == []
+    assert village.bound_village == []
+    assert village.empty_vil1 == [[4, 8]]
+    assert village.empty_vil_total == []
+
+
+@pytest.mark.parametrize("held", [None, Item.new("Iron Pickaxe", 1)])
+def test_lootvillagehay_requires_stone_hoe(commands: Commands, village: TilecraftWorld, rng: Mock, held) -> None:
+    """ Require a selected Stone Hoe even if one is stored elsewhere. """
+    state = commands.game_state
+    state.player.inventory.add(Item.new("Stone Hoe", 1))
+    state.player.inventory.hotbar_item = held
+
+    commands.handle(1, "/lootvillagehay")
+
+    assert state.notifications.drain() == ["Require Stone Hoe"]
+    assert village.bound_village == [bounds(4, 8)]
+    rng.next_random.assert_not_called()
+
+
+def test_lootvillagebeds_awards_beds(commands: Commands, village: TilecraftWorld, rng: Mock) -> None:
+    """ Award beds once and stop processing further repetitions on success. """
+    rng.next_random.side_effect = [4]
+
+    commands.handle(2, "/lootvillagebeds")
+
+    rng.next_random.assert_called_once_with(2, 7)
+    assert commands.game_state.player.inventory.items.count(Item.new("Bed", 1)) == 4
+    assert commands.game_state.notifications.drain() == ["+4 Beds"]
+    assert village.bound_village2 == []
+    assert village.empty_vil2 == [[4, 8]]
+    assert village.empty_vil_total == []
+
+
+def test_lootvillageblacksmith_awards_loot(commands: Commands, village: TilecraftWorld, rng: Mock) -> None:
+    """ Award the rolled iron, diamonds and bread from the matching blacksmith. """
+    village.bound_village3.insert(0, bounds(20, 30))
+    rng.next_random.side_effect = [5, 2, 9]
+
+    commands.handle(1, "/lootvillageblacksmith")
+
+    assert rng.next_random.call_args_list == [call(1, 7), call(1, 5), call(1, 14)]
+    items = commands.game_state.player.inventory.items
+    assert Item.new("Iron Ingot", 5) in items
+    assert Item.new("Diamond", 2) in items
+    assert Item.new("Bread", 9) in items
+    assert commands.game_state.notifications.drain() == ["+5 Iron Ingot", "+2 Diamond", "+9 Bread"]
+    assert village.bound_village3 == [bounds(20, 30)]
+    assert village.empty_vil3 == [[4, 8]]
+    assert village.empty_vil_total == []
+
+
+def test_lootvillagelibrary_awards_books_and_bookshelves(commands: Commands, village: TilecraftWorld, rng: Mock) -> None:
+    """ Award both library resources and deplete the library. """
+    rng.next_random.side_effect = [2, 10]
+
+    commands.handle(1, "/lootvillagelibrary")
+
+    assert rng.next_random.call_args_list == [call(1, 3), call(7, 14)]
+    items = commands.game_state.player.inventory.items
+    assert Item.new("Bookshelf", 2) in items
+    assert Item.new("Book", 10) in items
+    assert commands.game_state.notifications.drain() == ["+2 Bookshelf", "+10 Books"]
+    assert village.bound_village4 == []
+    assert village.empty_vil4 == [[4, 8]]
+    assert village.empty_vil_total == []
+
+
+@pytest.mark.parametrize("command", VILLAGE_COMMANDS)
+def test_lootvillage_requires_overworld(commands: Commands, village: TilecraftWorld, rng: Mock, command: str) -> None:
+    """ Reject village looting in the Nether even at matching coordinates. """
+    state = commands.game_state
+    state.player.dimension = "Nether"
+    state.player.inventory.hotbar_item = Item.new("Stone Hoe", 1)
+
+    commands.handle(1, command)
+
+    assert state.notifications.drain() == ["You are not in the overworld"]
+    rng.next_random.assert_not_called()
+
+
+@pytest.mark.parametrize("command", VILLAGE_COMMANDS)
+def test_lootvillage_requires_nearby_village(commands: Commands, village: TilecraftWorld, rng: Mock, command: str) -> None:
+    """ Reject players exactly on the village boundary. """
+    state = commands.game_state
+    state.player.x = 4 + 10 / 32
+    state.player.inventory.hotbar_item = Item.new("Stone Hoe", 1)
+
+    commands.handle(1, command)
+
+    assert state.notifications.drain() == ["You are not at a village"]
+    rng.next_random.assert_not_called()
+
+
+def test_lootvillage_marks_fully_looted_village_empty(commands: Commands, village: TilecraftWorld) -> None:
+    """ Mark the village empty only after all four resources have been collected. """
+    commands.game_state.player.inventory.hotbar_item = Item.new("Stone Hoe", 1)
+    village.empty_vil4.append([20, 30])
+
+    for command in VILLAGE_COMMANDS:
+        assert village.empty_vil_total == []
+        commands.handle(1, command)
+
+    assert village.empty_vil_total == [[4, 8]]
