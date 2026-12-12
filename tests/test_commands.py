@@ -346,3 +346,139 @@ def test_lootbastion_requires_nearby_bastion(commands: Commands) -> None:
     assert state.notifications.drain() == ["You are not at a bastion."]
     assert state.world.empty_bastion == []
     assert not any(state.player.inventory.items)
+
+
+@pytest.fixture
+def ruined_portal(commands: Commands) -> TilecraftWorld:
+    """ Place the player at an unlooted portal that needs three more obsidian. """
+    state = commands.game_state
+    state.player.x, state.player.y = 4, 8
+    world = state.world
+    world.bound_ruined_portal.append(bounds(4, 8))
+    world.bound_ruined_portal2.append(bounds(4, 8))
+    world.obsidian_counts.append(7)
+    return world
+
+
+@pytest.mark.parametrize("optional", [False, True], ids=["guaranteed-only", "all-drops"])
+def test_lootruinedportal_awards_loot(commands: Commands, ruined_portal: TilecraftWorld, rng: Mock, optional: bool) -> None:
+    """ Award positive rolls and leave the frame available for completion. """
+    state = commands.game_state
+    world = ruined_portal
+    expected = [Item.new("Iron Ingot", 4), Item.new("Flint", 2)]
+    messages = ["+4 Iron Ingot", "+2 Flint"]
+    if optional:
+        rng.next_random.side_effect = [4, 2, 3, 1, 2]
+        expected.extend([Item.new("Golden Carrot", 3), Item.new("Golden Apple", 1), Item.new("Obsidian", 2)])
+        messages.extend(["+3 Golden Carrot", "+1 Golden Apple", "+2 Obsidian"])
+    else:
+        rng.next_random.side_effect = [4, 2, 0, 0, 0]
+
+    commands.handle(1, "/lootruinedportal")
+
+    assert rng.next_random.call_args_list == [call(2, 7), call(1, 3), call(0, 6), call(0, 2), call(0, 3)]
+    assert [item for item in state.player.inventory.items if item] == expected
+    assert state.notifications.drain() == messages
+    assert world.bound_ruined_portal == []
+    assert world.empty_ruined_portal1 == [[4, 8]]
+    assert world.bound_ruined_portal2 == [bounds(4, 8)]
+    assert world.empty_ruined_portal_total == []
+
+
+@pytest.mark.parametrize("command", ["/lootruinedportal", "/portalcomplete"])
+@pytest.mark.parametrize(("dimension", "x", "message"), [
+    ("Nether", 4, "You are not in the overworld"),
+    ("Overworld", 12, "You are not at a ruined portal"),
+])
+def test_ruined_portal_requires_nearby_overworld_portal(
+    commands: Commands, ruined_portal: TilecraftWorld, rng: Mock, command: str, dimension: str, x: int, message: str
+) -> None:
+    """ Reject both portal actions outside the Overworld or away from the structure. """
+    state = commands.game_state
+    state.player.dimension = dimension
+    state.player.x = x
+
+    commands.handle(1, command)
+
+    assert state.notifications.drain() == [message]
+    assert ruined_portal.bound_ruined_portal == [bounds(4, 8)]
+    assert ruined_portal.bound_ruined_portal2 == [bounds(4, 8)]
+    assert not any(state.player.inventory.items)
+    rng.next_random.assert_not_called()
+
+
+@pytest.mark.parametrize(("existing", "available", "remaining", "messages"), [
+    (7, 3, 0, ["-3 Obsidian", "Ruined Portal has been completed"]),
+    (7, 5, 2, ["-3 Obsidian", "Ruined Portal has been completed"]),
+    (10, 0, 0, ["Portal is already complete"]),
+])
+def test_portalcomplete_with_sufficient_resources(
+    commands: Commands, ruined_portal: TilecraftWorld, existing: int, available: int, remaining: int, messages: list[str]
+) -> None:
+    """ Consume only the missing obsidian and register the portal while preserving its chest. """
+    state = commands.game_state
+    world = ruined_portal
+    world.obsidian_counts[0] = existing
+    inventory = state.player.inventory
+    tool = Item.new("Flint and Steel", 1)
+    inventory.add(tool)
+    if available:
+        inventory.add(Item.new("Obsidian", available))
+
+    commands.handle(1, "/portalcomplete")
+
+    expected = [tool]
+    if remaining:
+        expected.append(Item.new("Obsidian", remaining))
+    assert [item for item in inventory.items if item] == expected
+    assert state.notifications.drain() == messages
+    assert world.bound_ruined_portal2 == []
+    assert world.empty_ruined_portal2 == [[4, 8]]
+    assert world.overworld_portal == [[4, 8]]
+    assert world.bound_overworld_portal == [bounds(4, 8, 10 / 16)]
+    assert world.bound_ruined_portal == [bounds(4, 8)]
+    assert world.empty_ruined_portal_total == []
+
+
+@pytest.mark.parametrize(("items", "messages"), [
+    ([Item.new("Flint and Steel", 1), Item.new("Obsidian", 2)], ["Require 3 Obsidian"]),
+    ([Item.new("Obsidian", 3)], ["Require Flint and Steel"]),
+    ([], ["Require 3 Obsidian", "Require Flint and Steel"]),
+])
+def test_portalcomplete_with_missing_resources(
+    commands: Commands, ruined_portal: TilecraftWorld, items: list[Item], messages: list[str]
+) -> None:
+    """ Report every missing resource without consuming items or opening the portal. """
+    state = commands.game_state
+    for item in items:
+        state.player.inventory.add(item)
+    before = state.player.inventory.items.copy()
+
+    commands.handle(1, "/portalcomplete")
+
+    assert state.notifications.drain() == messages
+    assert state.player.inventory.items == before
+    assert ruined_portal.bound_ruined_portal2 == [bounds(4, 8)]
+    assert ruined_portal.empty_ruined_portal2 == []
+    assert ruined_portal.overworld_portal == []
+
+
+@pytest.mark.parametrize(("first", "second"), [
+    ("/lootruinedportal", "/portalcomplete"),
+    ("/portalcomplete", "/lootruinedportal"),
+])
+def test_ruined_portal_marks_both_actions_complete(
+    commands: Commands, ruined_portal: TilecraftWorld, first: str, second: str
+) -> None:
+    """ Record full depletion after both portal actions in either order. """
+    inventory = commands.game_state.player.inventory
+    inventory.add(Item.new("Flint and Steel", 1))
+    inventory.add(Item.new("Obsidian", 3))
+    ruined_portal.empty_ruined_portal2.append([20, 30])
+
+    ruined_portal.empty_ruined_portal1.append([20, 30])
+    commands.handle(1, first)
+    assert ruined_portal.empty_ruined_portal_total == []
+    commands.handle(1, second)
+
+    assert ruined_portal.empty_ruined_portal_total == [[4, 8]]
