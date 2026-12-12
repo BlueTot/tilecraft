@@ -235,3 +235,114 @@ def test_lootvillage_marks_fully_looted_village_empty(commands: Commands, villag
         commands.handle(1, command)
 
     assert village.empty_vil_total == [[4, 8]]
+
+
+def test_dimensionnether_enters_nether(commands: Commands) -> None:
+    """ Scale the player's position and create the return portal at the scaled portal centre. """
+    state = commands.game_state
+    state.player.x, state.player.y = 16.5, -24
+    state.world.bound_overworld_portal.append(bounds(16, -24, 10 / 16))
+
+    commands.handle(1, "/dimensionnether")
+
+    assert state.player.dimension == "Nether"
+    assert state.background == (255, 153, 153)
+    assert (state.player.x, state.player.y) == (16.5 / 8, -3)
+    state.world.generateNether.assert_called_once_with(16.5 / 8, -3)
+    assert state.world.nether_portal == [[2, -3]]
+    assert state.world.bound_nether_portal == [bounds(2, -3, 10 / 16)]
+    assert state.notifications.drain() == ["Entering Nether Dimension..."]
+
+
+def test_dimensionoverworld_enters_overworld(commands: Commands) -> None:
+    """ Restore Overworld coordinates and background when leaving the Nether. """
+    state = commands.game_state
+    state.player.dimension = "Nether"
+    state.background = (255, 153, 153)
+    state.player.x, state.player.y = 2, -3
+    state.world.bound_nether_portal.append(bounds(2, -3, 10 / 16))
+
+    commands.handle(1, "/dimensionoverworld")
+
+    assert state.player.dimension == "Overworld"
+    assert state.background == (255, 255, 255)
+    assert (state.player.x, state.player.y) == (16, -24)
+    assert state.notifications.drain() == ["Entering Overworld Dimension..."]
+
+
+@pytest.mark.parametrize(("command", "dimension"), [
+    ("/dimensionnether", "Overworld"),
+    ("/dimensionoverworld", "Nether"),
+])
+def test_dimension_change_requires_nearby_portal(commands: Commands, command: str, dimension: str) -> None:
+    """ Prevent travel when the player stands on the portal boundary. """
+    state = commands.game_state
+    state.player.dimension = dimension
+    state.player.x, state.player.y = 3, 4 + 10 / 16
+    state.world.bound_overworld_portal.append(bounds(3, 4, 10 / 16))
+    state.world.bound_nether_portal.append(bounds(3, 4, 10 / 16))
+
+    commands.handle(1, command)
+
+    assert state.notifications.drain() == ["You are not at a nether portal"]
+    assert state.player.dimension == dimension
+    assert (state.player.x, state.player.y) == (3, 4 + 10 / 16)
+    state.world.generateNether.assert_not_called()
+
+
+@pytest.mark.parametrize(("command", "dimension", "message"), [
+    ("/dimensionnether", "Nether", "You are not at a nether portal"),
+    ("/dimensionoverworld", "Overworld", "You are already in the overworld"),
+])
+def test_dimension_change_requires_correct_dimension(commands: Commands, command: str, dimension: str, message: str) -> None:
+    """ Reject travel to the current dimension even at matching portal coordinates. """
+    state = commands.game_state
+    state.player.dimension = dimension
+    state.world.bound_overworld_portal.append(bounds(0, 0, 10 / 16))
+    state.world.bound_nether_portal.append(bounds(0, 0, 10 / 16))
+
+    commands.handle(1, command)
+
+    assert state.notifications.drain() == [message]
+    assert state.player.dimension == dimension
+    state.world.generateNether.assert_not_called()
+
+
+def test_lootbastion_awards_pigstep_disc(commands: Commands) -> None:
+    """ Deplete the bastion on the first iteration and prevent a second reward. """
+    state = commands.game_state
+    state.player.dimension = "Nether"
+    state.player.x, state.player.y = 4, 8
+    state.world.bound_bastion.append(bounds(4, 8))
+
+    commands.handle(2, "/lootbastion")
+
+    assert state.player.inventory.items.count(Item.new("Pigstep Disc", 1)) == 1
+    assert state.world.bound_bastion == []
+    assert state.world.empty_bastion == [[4, 8]]
+    assert state.notifications.drain() == ["+1 Pigstep Disc", "You are not at a bastion."]
+
+
+def test_lootbastion_requires_nether(commands: Commands) -> None:
+    """ Leave the bastion untouched while the player is in the Overworld. """
+    state = commands.game_state
+    state.world.bound_bastion.append(bounds(0, 0))
+
+    commands.handle(1, "/lootbastion")
+
+    assert state.notifications.drain() == ["You are not in the nether"]
+    assert state.world.bound_bastion == [bounds(0, 0)]
+    assert not any(state.player.inventory.items)
+
+
+def test_lootbastion_requires_nearby_bastion(commands: Commands) -> None:
+    """ Reject looting a distant bastion in the Nether. """
+    state = commands.game_state
+    state.player.dimension = "Nether"
+    state.world.bound_bastion.append(bounds(4, 8))
+
+    commands.handle(1, "/lootbastion")
+
+    assert state.notifications.drain() == ["You are not at a bastion."]
+    assert state.world.empty_bastion == []
+    assert not any(state.player.inventory.items)
